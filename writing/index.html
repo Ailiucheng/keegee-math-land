@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>啟展數字樂園 · KeeGee Number Land</title>
+<style>
+:root{
+  --bg:#f5f7fa;--surface:#fff;--ink:#26313f;--muted:#6b7280;
+  --orange:#f39c2d;--blue:#3a86d4;--green:#3fa64a;--pink:#e46ba8;--purple:#8b5cf6;
+  --border:rgba(0,0,0,.10);--radius:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Microsoft JhengHei','PingFang TC','Noto Sans TC',Arial,sans-serif;min-height:100vh;touch-action:manipulation}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 26px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 14px}
+.brand{font-size:22px;font-weight:900;letter-spacing:.5px;color:var(--ink)}
+.brand small{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:1px}
+.starbox{display:flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:16px;font-weight:900;color:var(--orange);box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.starbox svg{width:20px;height:20px}
+#app{display:block}
+footer{text-align:center;color:#9aa4b2;font-size:12px;margin-top:22px;padding-top:10px;border-top:1px solid var(--border)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:0 3px 14px rgba(30,45,70,.05)}
+.home-title{text-align:center;font-size:30px;font-weight:900;color:var(--orange);margin:10px 0 2px}
+.home-sub{text-align:center;color:var(--muted);font-size:15px;margin-bottom:18px}
+.menu{display:grid;gap:12px}
+.mbtn{display:flex;align-items:center;gap:14px;width:100%;background:#fff;border:2px solid var(--border);border-radius:var(--radius);padding:16px;text-align:left;cursor:pointer;box-shadow:0 3px 12px rgba(30,45,70,.06);transition:transform .12s,border-color .12s}
+.mbtn:active{transform:scale(.97)}
+.mbtn .bub{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.mbtn .bub svg{width:42px;height:42px}
+.mbtn .tx b{display:block;font-size:20px;font-weight:900}
+.mbtn .tx span{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.mbtn.c1 .bub{background:#fff3e2}.mbtn.c2 .bub{background:#e8f3ff}.mbtn.c3 .bub{background:#fdeaf3}
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.back{border:1px solid var(--border);background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;font-weight:800;color:var(--ink);cursor:pointer;min-height:42px}
+.helmet{font-size:20px;font-weight:900;color:var(--ink)}
+.spacer{flex:1}
+.small-btn{border:1px solid var(--border);background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:800;color:var(--blue);cursor:pointer;min-height:42px}
+.big-btn{border:none;border-radius:12px;padding:14px 22px;font-size:19px;font-weight:900;color:#fff;background:var(--orange);cursor:pointer;box-shadow:0 4px 0 #d9831f;min-height:54px}
+.big-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #d9831f}
+.big-btn.blue{background:var(--blue);box-shadow:0 4px 0 #2b6dab}
+.big-btn.green{background:var(--green);box-shadow:0 4px 0 #32863d}
+.big-btn.ghost{background:#fff;color:var(--muted);border:1px solid var(--border);box-shadow:none}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.rec-num{font-size:126px;font-weight:900;line-height:1;text-align:center;color:var(--orange);text-shadow:0 4px 0 #ffe0b2;letter-spacing:2px}
+.items{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:70px;align-items:center;margin-top:6px}
+.items svg{width:46px;height:46px}
+.hint{text-align:center;color:var(--muted);font-size:14px;margin:8px 0 0}
+.dots{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:12px}
+.dot{width:22px;height:22px;border-radius:50%;background:#e9edf3;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#9aa4b2}
+.dot.on{background:var(--orange);color:#fff}
+.dot.cur{outline:3px solid #ffd8a1}
+.quiz-opts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.qopt{width:76px;height:76px;border-radius:50%;border:3px solid var(--border);background:#fff;font-size:38px;font-weight:900;color:var(--blue);cursor:pointer}
+.qopt:active{transform:scale(.94)}
+.qopt.right{background:#e9f8ec;border-color:var(--green);color:var(--green)}
+.qopt.wrong{background:#fff1f1;border-color:#f3b6b6;color:#d76a6a}
+#pad{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:1;margin:0 auto;background:#fff;border:2px dashed #dbe3ec;border-radius:var(--radius);touch-action:none}
+.trace-wrap{position:relative}
+.trace-tip{text-align:center;font-size:15px;color:var(--muted);margin:4px 0 10px;font-weight:700}
+.gift-card{text-align:center;padding:24px 12px}
+.gift-card h2{font-size:22px;margin:0 0 8px}
+.gift-card p{color:var(--muted);font-size:14px}
+.gift-hero{margin:14px auto;width:150px;height:150px;display:flex;align-items:center;justify-content:center}
+.gift-hero svg{width:140px;height:140px}
+.cele-layer,.enc-layer{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden}
+.cele-word,.enc-box{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center}
+.cele-word b{font-size:52px;color:#fff;font-weight:900;text-shadow:0 3px 0 var(--orange),0 6px 18px rgba(0,0,0,.25);animation:pop .55s cubic-bezier(.2,1.6,.4,1) both}
+.cele-word svg{width:90px;height:90px;display:block;margin:0 auto 6px;animation:pop .6s .05s cubic-bezier(.2,1.6,.4,1) both}
+.enc-box{background:#fff8ec;border:3px solid #ffd8a1;border-radius:20px;padding:18px 22px;box-shadow:0 10px 30px rgba(0,0,0,.12);animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+.enc-box svg{width:74px;height:74px}
+.enc-box b{display:block;font-size:20px;color:#b26a1c;margin-top:4px}
+.cdrop{position:absolute;top:-70px;animation:fall linear forwards}
+.cdrop svg{width:100%;height:100%}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(.2);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.bounce{animation:bounce 1s infinite}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:rgba(38,49,63,.92);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:10000}
+@media(max-width:480px){.home-title{font-size:26px}.rec-num{font-size:104px}.brand{font-size:19px}.mbtn .tx b{font-size:18px}.mbtn .bub{width:52px;height:52px}.mbtn .bub svg{width:38px;height:38px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">啟展數字樂園<small>KEEGEE NUMBER LAND</small></div>
+    <div class="starbox" onclick="go('gift')" id="starBox"></div>
+  </header>
+  <main id="app"></main>
+  <footer>作者：愛你的媽媽</footer>
+</div>
+
+<script>
+/* ===== 教研设计（基于幼儿数字认知通行原则，方法库未覆盖幼儿园段）=====
+   1) 先认后写：认数建立「字形—读音—数量」联结，再进入描红。
+   2) 顺序 1→9→0：0 较抽象，放在最后；单个数字过关即即时奖励。
+   3) 描红判定宽松：笔迹落在轮廓内 + 轮廓被覆盖，二者兼顾，避免误判打击兴趣。
+   4) 多感官：看大字、听粤语、手指写、动画奖励，四岁孩子不依赖认字。 */
+const ORDER=[1,2,3,4,5,6,7,8,9,0];
+const NAMES={0:'零',1:'一',2:'二',3:'三',4:'四',5:'五',6:'六',7:'七',8:'八',9:'九'};
+const OBJ=['apple','ball','flower','fish','heart'];
+const UNIT={apple:'個',ball:'個',flower:'朵',fish:'條',heart:'顆'};
+const OBJNAME={apple:'蘋果',ball:'波',flower:'花',fish:'魚',heart:'心心'};
+const DIGITS={
+ 0:'M 50 22 C 22 22 22 118 50 118 C 78 118 78 22 50 22 Z',
+ 1:'M 28 46 L 50 24 L 50 118 M 32 118 L 68 118',
+ 2:'M 24 50 C 24 26 76 26 76 50 C 76 72 24 94 24 118 L 80 118',
+ 3:'M 26 40 C 44 24 76 30 70 54 C 66 70 42 68 50 82 C 56 94 74 96 64 116 C 54 132 28 124 22 114',
+ 4:'M 62 118 L 62 22 L 18 84 L 84 84',
+ 5:'M 78 28 L 30 28 L 26 70 C 46 58 78 62 76 92 C 74 118 42 128 24 110',
+ 6:'M 72 30 C 50 18 26 46 26 86 C 26 116 48 126 64 116 C 80 106 78 84 62 82 C 48 80 30 92 26 86',
+ 7:'M 20 30 L 80 30 L 46 118',
+ 8:'M 50 70 C 26 60 26 24 50 24 C 74 24 74 60 50 70 C 26 80 24 118 50 118 C 76 118 74 80 50 70 Z',
+ 9:'M 72 80 C 56 90 32 80 34 54 C 36 28 62 22 72 42 C 80 58 70 86 68 102 C 65 122 44 126 28 112'
+};
+const START={0:[50,22],1:[28,46],2:[24,50],3:[26,40],4:[62,22],5:[78,28],6:[72,30],7:[20,30],8:[50,24],9:[72,42]};
+const AUDIO_DIGIT={0:'n0.mp3',1:'n1.mp3',2:'n2.mp3',3:'n3.mp3',4:'n4.mp3',5:'n5.mp3',6:'n6.mp3',7:'n7.mp3',8:'n8.mp3',9:'n9.mp3'};
+
+/* ===== 状态 ===== */
+let state={stars:0,boxes:0,recDone:[],traceDone:[],giftOpen:0};
+try{const s=JSON.parse(localStorage.getItem('kgNumState')||'null');if(s)state=Object.assign(state,s);}catch(e){}
+function save(){try{localStorage.setItem('kgNumState',JSON.stringify(state))}catch(e){}}
+function stars(n){state.stars+=n;const add=Math.floor(state.stars/5)-state.boxes;if(add>0){state.boxes+=add;state.giftOpen=state.boxes;}save();renderStars();if(add>0)setTimeout(()=>toast('有新禮物！'),900);}
+function renderStars(){const el=document.getElementById('starBox');if(el)el.innerHTML=ico('star','#f39c2d',20)+'<span>'+state.stars+'</span>';}
+
+/* ===== 图标 ===== */
+function ico(kind,color,size){
+  size=size||40;color=color||'#f39c2d';
+  const a='width="'+size+'" height="'+size+'" viewBox="0 0 40 40"';
+  const S=(d)=>'<svg '+a+'><path d="'+d+'" fill="'+color+'"/></svg>';
+  if(kind==='star')return S('M20 3 L25 15 L38 16 L28 24 L32 37 L20 30 L8 37 L12 24 L2 16 L15 15Z');
+  if(kind==='apple')return '<svg '+a+'><path d="M20 12 C10 7 4 15 6 25 C8 34 14 37 20 35 C26 37 32 34 34 25 C36 15 30 7 20 12Z" fill="'+color+'"/><path d="M20 12 C20 8 23 5 27 5" stroke="#6b8f3a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+  if(kind==='ball')return '<svg '+a+'><circle cx="20" cy="21" r="15" fill="'+color+'"/><path d="M5 21h30M20 6v30M9 11c12 6 12 14 0 20M31 11c-12 6-12 14 0 20" stroke="#fff" stroke-width="1.6" fill="none"/></svg>';
+  if(kind==='flower')return '<svg '+a+'><circle cx="20" cy="10" r="7" fill="'+color+'"/><circle cx="30" cy="18" r="7" fill="'+color+'"/><circle cx="26" cy="30" r="7" fill="'+color+'"/><circle cx="14" cy="30" r="7" fill="'+color+'"/><circle cx="10" cy="18" r="7" fill="'+color+'"/><circle cx="20" cy="20" r="6" fill="#ffd45e"/></svg>';
+  if(kind==='fish')return '<svg '+a+'><path d="M6 20 Q16 8 28 20 Q16 32 6 20Z" fill="'+color+'"/><path d="M28 20 L37 12 L37 28Z" fill="'+color+'"/><circle cx="13" cy="18" r="2" fill="#fff"/></svg>';
+  if(kind==='heart')return S('M20 36 C-2 22 6 6 20 14 C34 6 42 22 20 36Z');
+  if(kind==='sun')return '<svg '+a+'><circle cx="20" cy="20" r="10" fill="#ffcf4a"/>'+[0,45,90,135,180,225,270,315].map(function(d){return '<line x1="20" y1="3" x2="20" y2="9" stroke="#ffcf4a" stroke-width="3" stroke-linecap="round" transform="rotate('+d+' 20 20)"/>'}).join('')+'<circle cx="16.5" cy="18.5" r="1.4" fill="#7a5a12"/><circle cx="23.5" cy="18.5" r="1.4" fill="#7a5a12"/><path d="M16 24 Q20 28 24 24" stroke="#7a5a12" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
+  if(kind==='gift')return '<svg '+a+'><rect x="6" y="17" width="28" height="19" rx="3" fill="'+color+'"/><rect x="4" y="13" width="32" height="7" rx="2" fill="#ffd45e"/><path d="M20 13 C12 5 8 10 20 13 C32 10 28 5 20 13Z" fill="'+color+'"/><rect x="17" y="13" width="6" height="23" fill="#ffd45e"/></svg>';
+  if(kind==='trophy')return '<svg '+a+'><path d="M11 6h18v11c0 7-4 11-9 11s-9-4-9-11Z" fill="#ffd45e"/><path d="M11 9H6v5c0 4 3 6 6 6M29 9h5v5c0 4-3 6-6 6" stroke="#f2b32e" stroke-width="3" fill="none"/><rect x="16" y="28" width="8" height="6" fill="#e0a21e"/><rect x="11" y="34" width="18" height="4" rx="2" fill="#e0a21e"/></svg>';
+  if(kind==='pen')return '<svg '+a+'><rect x="9" y="4" width="16" height="26" rx="4" fill="'+color+'" transform="rotate(35 20 20)"/><path d="M30 30l6 6" stroke="#6b7280" stroke-width="3" stroke-linecap="round"/></svg>';
+  if(kind==='ear')return '<svg '+a+'><path d="M22 7 C13 7 10 14 10 21 C10 29 15 34 21 34 C26 34 29 30 29 25 C29 21 26 19 23 19 C21 19 20 21 20 23" stroke="'+color+'" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M24 12c4 2 6 6 6 10" stroke="'+color+'" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+  return S('M20 5 L35 35 L5 35Z');
+}
+
+/* ===== 声音 ===== */
+let curAudio=null,voiceToken=0;
+function stopVoice(){voiceToken++;if(curAudio){try{curAudio.pause();curAudio.currentTime=0}catch(e){}curAudio=null}try{speechSynthesis.cancel()}catch(e){}}
+function tts(text){try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-HK';u.rate=.82;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}}
+function say(file,text){stopVoice();const my=voiceToken;if(!file){tts(text);return}const a=new Audio('audio/'+file);curAudio=a;a.play().catch(function(){if(my===voiceToken)tts(text)})}
+function sayDigit(n){say(AUDIO_DIGIT[n],NAMES[n])}
+let ac=null;
+function sfx(kind){
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const t=ac.currentTime;
+    const seq=kind==='ok'?[[660,0,.09],[880,.1,.13]]:kind==='tap'?[[520,0,.06]]:[[392,0,.12],[330,.13,.16]];
+    seq.forEach(function(p){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=p[0];g.gain.setValueAtTime(.0001,t+p[1]);g.gain.exponentialRampToValueAtTime(.16,t+p[1]+.012);g.gain.exponentialRampToValueAtTime(.0001,t+p[1]+p[2]);o.connect(g);g.connect(ac.destination);o.start(t+p[1]);o.stop(t+p[1]+p[2]+.02)});
+  }catch(e){}
+}
+
+/* ===== 动画 ===== */
+function clearFx(){document.querySelectorAll('.cele-layer,.enc-layer').forEach(function(n){n.remove()})}
+function celebrate(word){
+  clearFx();sfx('ok');
+  const L=document.createElement('div');L.className='cele-layer';
+  const cols=['#f2b32e','#e5484d','#3a86d4','#3fa64a','#8b5cf6','#f5822a'];
+  for(let i=0;i<42;i++){
+    const d=document.createElement('div');d.className='cdrop';
+    const s=14+Math.random()*22;d.style.width=s+'px';d.style.height=s+'px';d.style.left=Math.random()*100+'%';
+    d.style.animationDuration=(1.1+Math.random()*1.1)+'s';d.style.animationDelay=(Math.random()*.3)+'s';
+    d.innerHTML=Math.random()<.5?ico('star',cols[i%cols.length],s):'<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'"><path d="M12 22C-3 12 4 2 12 8C20 2 27 12 12 22Z" fill="'+cols[i%cols.length]+'"/></svg>';
+    L.appendChild(d);
+  }
+  const w=document.createElement('div');w.className='cele-word';w.innerHTML=ico('trophy','#ffd45e',90)+'<b>'+word+'</b>';L.appendChild(w);
+  document.body.appendChild(L);setTimeout(function(){L.remove()},1900);
+}
+function encourage(msg){
+  clearFx();sfx('soft');
+  const L=document.createElement('div');L.className='enc-layer';
+  const b=document.createElement('div');b.className='enc-box';b.innerHTML='<div class="bounce">'+ico('sun','#ffcf4a',74)+'</div><b>'+msg+'</b>';L.appendChild(b);
+  document.body.appendChild(L);setTimeout(function(){L.remove()},1700);
+}
+let toastT=null;
+function toast(msg){let t=document.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}t.textContent=msg;clearTimeout(toastT);toastT=setTimeout(function(){t.remove()},1800)}
+
+/* ===== 页面 ===== */
+let screen='home',recIdx=0,quizPick=0,quizAns=0,quizOpts=[],traceIdx=0,traceLock=false;
+function go(s){stopVoice();clearFx();screen=s;const app=document.getElementById('app');
+  if(s==='home')app.innerHTML=homeHtml();
+  else if(s==='recognize'){app.innerHTML=recHtml();sayDigit(ORDER[recIdx])}
+  else if(s==='quiz'){app.innerHTML=quizHtml();newQuiz()}
+  else if(s==='trace'){app.innerHTML=traceHtml();initPad()}
+  else if(s==='gift')app.innerHTML=giftHtml();
+  renderStars();
+}
+function homeHtml(){
+  const b=(cls,icon,title,sub,fn)=>'<button class="mbtn '+cls+'" onclick="'+fn+'"><span class="bub">'+ico(icon)+'</span><span class="tx"><b>'+title+'</b><span>'+sub+'</span></span></button>';
+  return '<div class="home-title">數字樂園</div><div class="home-sub">認一認，寫一寫，越玩越叻！</div><div class="menu">'+
+    b('c1','apple','認數字','聽讀音，睇數量','go("recognize")')+
+    b('c2','pen','寫數字','用手指沿住虛線寫','go("trace")')+
+    b('c3','gift','我的禮物',''+state.boxes+' 份禮物等住你','go("gift")')+
+    '</div>';
+}
+function dotsHtml(list,cur){return '<div class="dots">'+ORDER.map(function(n,i){return '<span class="dot'+(list.indexOf(n)>=0?' on':'')+(i===cur?' cur':'')+'">'+n+'</span>'}).join('')+'</div>'}
+function recHtml(){
+  const n=ORDER[recIdx],col=['#f39c2d','#3a86d4','#3fa64a','#e46ba8','#8b5cf6'][recIdx%5];
+  let items='';
+  if(n===0)items='<div style="color:#9aa4b2;font-size:17px;font-weight:800">一個都沒有</div>';
+  else for(let i=0;i<n;i++)items+=ico(OBJ[recIdx%5],col,46);
+  return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">認數字</span><span class="spacer"></span><button class="small-btn" onclick="go(\'quiz\')">考一考</button></div>'+
+    '<div class="card"><div style="text-align:center"><div class="rec-num" style="color:'+col+'">'+n+'</div>'+
+    '<button class="small-btn" style="margin-top:6px" onclick="sayDigit('+n+')">'+ico('ear',col,20)+' 聽讀音</button>'+
+    '<div class="items">'+items+'</div><p class="hint">'+(n===0?NAMES[n]+' · 一個都沒有':NAMES[n]+' · '+n+UNIT[OBJ[recIdx%5]]+OBJNAME[OBJ[recIdx%5]])+'</p></div>'+
+    '<div class="row"><button class="big-btn" onclick="recNext()">下一個</button></div>'+dotsHtml(state.recDone,recIdx)+'</div>';
+}
+function recNext(){
+  const n=ORDER[recIdx];if(state.recDone.indexOf(n)<0){state.recDone.push(n);stars(1)}
+  recIdx=(recIdx+1)%ORDER.length;appHtml();sayDigit(ORDER[recIdx]);
+}
+function appHtml(){document.getElementById('app').innerHTML=recHtml()}
+function quizHtml(){
+  return '<div class="bar"><button class="back" onclick="go(\'recognize\')">返回</button><span class="helmet">聽聲音揀數字</span><span class="spacer"></span></div>'+
+  '<div class="card"><p class="hint" style="font-size:16px">聽一聽，圈出啱嘅數字</p><div style="text-align:center;margin:8px 0"><button class="small-btn" onclick="replayQuiz()">'+ico('ear','#3a86d4',20)+' 再聽一次</button></div><div class="quiz-opts" id="qopts"></div></div>';
+}
+function newQuiz(){
+  quizOpts=[];quizAns=ORDER[Math.floor(Math.random()*10)];
+  while(quizOpts.length<4){const n=ORDER[Math.floor(Math.random()*10)];if(quizOpts.indexOf(n)<0)quizOpts.push(n)}
+  quizOpts[Math.floor(Math.random()*4)]=quizAns;
+  const box=document.getElementById('qopts');if(!box)return;
+  box.innerHTML=quizOpts.map(function(n,i){return '<button class="qopt" id="qo'+i+'" onclick="pickQuiz('+i+')">'+n+'</button>'}).join('');
+  sayDigit(quizAns);
+}
+function replayQuiz(){sayDigit(quizAns)}
+function pickQuiz(i){
+  if(boxLocked)return;boxLocked=true;
+  const n=quizOpts[i],btn=document.getElementById('qo'+i);
+  if(n===quizAns){btn.classList.add('right');sfx('ok');celebrate('好叻！');stars(1);setTimeout(function(){boxLocked=false;newQuiz()},1700)}
+  else{btn.classList.add('wrong');const j=quizOpts.indexOf(quizAns);document.getElementById('qo'+j).classList.add('right');encourage('再聽一次，你可以！');replayQuiz();setTimeout(function(){boxLocked=false;document.querySelectorAll('.qopt').forEach(function(b){b.className='qopt'});replayQuiz()},2100)}
+}
+let boxLocked=false;
+function giftHtml(){
+  let inner;
+  if(state.boxes>state.giftOpen){inner='<div class="gift-hero bounce">'+ico('gift','#e46ba8',140)+'</div><h2>你有 '+state.boxes+' 份禮物！</h2><p>努力認字寫字，禮物就越來越多。</p><div class="row"><button class="big-btn" onclick="openGift()">打開禮物</button></div>'}
+  else if(state.giftOpen>0){inner='<div class="gift-hero bounce">'+ico('trophy','#ffd45e',140)+'</div><h2>已打開 '+state.giftOpen+' 份禮物</h2><p>你真係好叻！繼續寫更多數字啦。</p><div class="row"><button class="big-btn blue" onclick="go(\'home\')">再玩一次</button></div>'}
+  else{inner='<div class="gift-hero">'+ico('gift','#cfd6e0',140)+'</div><h2>禮物尚未出現</h2><p>每認對或寫對 5 題，就可以得到一份禮物。</p><div class="row"><button class="big-btn blue" onclick="go(\'home\')">去玩遊戲</button></div>'}
+  return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">我的禮物</span></div><div class="card gift-card">'+inner+'</div>';
+}
+function openGift(){state.giftOpen=state.boxes;save();celebrate('恭喜！');say('','嘩，禮物打開啦，你真係好叻！');setTimeout(function(){go('gift')},1900)}
+
+/* ===== 描红 ===== */
+const PAD=340,SC=PAD/140,OX=(PAD-100*SC)/2,OY=0;
+let pad=null,ctx=null,maskData=null,skel=[],curDigit=1,segs=[],drawing=false,activeSeg=null,dpr=1;
+function traceHtml(){
+  const n=ORDER[traceIdx];curDigit=n;segs=[];drawing=false;activeSeg=null;traceLock=false;
+  return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">寫數字</span><span class="spacer"></span><button class="small-btn" onclick="sayDigit('+n+')">'+ico('ear','#3a86d4',20)+' 聽</button></div>'+
+  '<div class="card"><div style="text-align:center;font-size:64px;font-weight:900;color:#f39c2d;line-height:1">'+n+'</div>'+
+  '<div class="trace-tip">沿住虛線寫，寫完撳完成</div>'+
+  '<div class="trace-wrap"><canvas id="pad"></canvas></div>'+
+  '<div class="row"><button class="big-btn ghost" onclick="initPad()">重寫</button><button class="big-btn green" onclick="finishTrace()">完成</button></div>'+
+  dotsHtml(state.traceDone,traceIdx)+'</div>';
+}
+function initPad(){
+  pad=document.getElementById('pad');if(!pad)return;
+  dpr=window.devicePixelRatio||1;pad.width=PAD*dpr;pad.height=PAD*dpr;
+  ctx=pad.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  const mk=document.createElement('canvas');mk.width=PAD;mk.height=PAD;
+  const mx=mk.getContext('2d');mx.setTransform(SC,0,0,SC,OX,OY);
+  mx.strokeStyle='#fff';mx.lineWidth=15;mx.lineCap='round';mx.lineJoin='round';mx.stroke(new Path2D(DIGITS[curDigit]));
+  maskData=mx.getImageData(0,0,PAD,PAD).data;
+  skel=[];for(let y=0;y<PAD;y+=4)for(let x=0;x<PAD;x+=4)if(maskData[(y*PAD+x)*4+3]>90)skel.push([x,y]);
+  segs=[];drawPad();
+  pad.onpointerdown=function(e){if(traceLock)return;e.preventDefault();pad.setPointerCapture(e.pointerId);drawing=true;activeSeg=[];segs.push(activeSeg);addPoint(e)};
+  pad.onpointermove=function(e){if(!drawing||traceLock)return;e.preventDefault();addPoint(e)};
+  pad.onpointerup=function(){drawing=false;activeSeg=null};
+  pad.onpointercancel=function(){drawing=false;activeSeg=null};
+}
+function addPoint(e){
+  const r=pad.getBoundingClientRect();
+  const x=(e.clientX-r.left)*PAD/r.width,y=(e.clientY-r.top)*PAD/r.height;
+  if(x<0||y<0||x>PAD||y>PAD)return;
+  const ix=Math.min(PAD-1,Math.max(0,Math.round(x))),iy=Math.min(PAD-1,Math.max(0,Math.round(y)));
+  const on=maskData[(iy*PAD+ix)*4+3]>60;
+  activeSeg.push([x,y,on]);drawPad();
+}
+function drawPad(){
+  if(!ctx)return;ctx.clearRect(0,0,PAD,PAD);
+  ctx.save();ctx.setTransform(dpr*SC,0,0,dpr*SC,dpr*OX,dpr*OY);
+  ctx.strokeStyle='#dbe3ec';ctx.lineWidth=15;ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash([5,7]);
+  ctx.stroke(new Path2D(DIGITS[curDigit]));ctx.restore();
+  const st=START[curDigit];ctx.beginPath();ctx.arc(OX+st[0]*SC,OY+st[1]*SC,7,0,7);ctx.fillStyle='#3fa64a';ctx.fill();
+  segs.forEach(function(seg){
+    if(seg.length<2)return;
+    for(let i=1;i<seg.length;i++){
+      ctx.beginPath();ctx.moveTo(seg[i-1][0],seg[i-1][1]);ctx.lineTo(seg[i][0],seg[i][1]);
+      ctx.strokeStyle=seg[i][2]?'#f39c2d':'#c9d2de';ctx.lineWidth=seg[i][2]?9:7;ctx.lineCap='round';ctx.stroke();
+    }
+  });
+}
+function judgeTrace(){
+  const pts=[];segs.forEach(function(s){s.forEach(function(p){pts.push(p)})});
+  if(pts.length<12||skel.length<10)return false;
+  let hit=0;pts.forEach(function(p){const x=Math.min(PAD-1,Math.max(0,Math.round(p[0]))),y=Math.min(PAD-1,Math.max(0,Math.round(p[1])));if(maskData[(y*PAD+x)*4+3]>60)hit++});
+  const precision=hit/pts.length;
+  let cov=0;skel.forEach(function(s){
+    for(let i=0;i<pts.length;i++){const dx=pts[i][0]-s[0],dy=pts[i][1]-s[1];if(dx*dx+dy*dy<620){cov++;break}}
+  });
+  cov=cov/skel.length;
+  return precision>=.30&&cov>=.38;
+}
+function finishTrace(){
+  if(traceLock)return;
+  if(judgeTrace()){
+    traceLock=true;const n=ORDER[traceIdx];
+    if(state.traceDone.indexOf(n)<0){state.traceDone.push(n);stars(2)}
+    celebrate('寫啱啦！');say('','好叻！寫啱啦！');sfx('ok');
+    const card=document.querySelector('.card');if(card)card.classList.add('shake');
+    setTimeout(function(){traceIdx=(traceIdx+1)%ORDER.length;go('trace')},1850);
+  }else{
+    encourage('再試一次，你可以！');say('','跟住虛線慢慢寫，再試一次。');
+    setTimeout(function(){if(pad)initPad()},900);
+  }
+}
+
+/* ===== 启动 ===== */
+renderStars();go('home');
+</script>
+</body>
+</html>
