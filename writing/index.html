@@ -199,9 +199,9 @@ function go(s){stopVoice();clearFx();screen=s;const app=document.getElementById(
 function homeHtml(){
   const b=(cls,icon,title,sub,fn)=>'<button class="mbtn '+cls+'" onclick="'+fn+'"><span class="bub">'+ico(icon)+'</span><span class="tx"><b>'+title+'</b><span>'+sub+'</span></span></button>';
   return '<div class="home-title">數字樂園</div><div class="home-sub">認一認，寫一寫，越玩越叻！</div><div class="menu">'+
-    b('c1','apple','認數字','聽讀音，睇數量','go("recognize")')+
-    b('c2','pen','寫數字','用手指沿住虛線寫','go("trace")')+
-    b('c3','gift','我的禮物',''+state.boxes+' 份禮物等住你','go("gift")')+
+    b('c1','apple','認數字','聽讀音，睇數量',"go('recognize')")+
+    b('c2','pen','寫數字','用手指沿住虛線寫',"go('trace')")+
+    b('c3','gift','我的禮物',''+state.boxes+' 份禮物等住你',"go('gift')")+
     '</div>';
 }
 function dotsHtml(list,cur){return '<div class="dots">'+ORDER.map(function(n,i){return '<span class="dot'+(list.indexOf(n)>=0?' on':'')+(i===cur?' cur':'')+'">'+n+'</span>'}).join('')+'</div>'}
