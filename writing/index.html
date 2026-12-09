@@ -49,10 +49,11 @@ footer{text-align:center;color:#9aa4b2;font-size:12px;margin-top:22px;padding-to
 .hint{text-align:center;color:var(--muted);font-size:14px;margin:8px 0 0}
 .dots{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:12px}
 .dot{width:22px;height:22px;border-radius:50%;background:#e9edf3;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#9aa4b2}
+.dot.on,.dot.cur{color:#fff}
 .dot.on{background:var(--orange);color:#fff}
 .dot.cur{outline:3px solid #ffd8a1}
 .quiz-opts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
-.qopt{width:76px;height:76px;border-radius:50%;border:3px solid var(--border);background:#fff;font-size:38px;font-weight:900;color:var(--blue);cursor:pointer}
+.qopt{width:76px;height:76px;border-radius:50%;border:3px solid var(--border);background:#fff;font-size:38px;font-weight:900;color:var(--blue);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .qopt:active{transform:scale(.94)}
 .qopt.right{background:#e9f8ec;border-color:var(--green);color:var(--green)}
 .qopt.wrong{background:#fff1f1;border-color:#f3b6b6;color:#d76a6a}
@@ -104,19 +105,21 @@ const NAMES={0:'零',1:'一',2:'二',3:'三',4:'四',5:'五',6:'六',7:'七',8:'
 const OBJ=['apple','ball','flower','fish','heart'];
 const UNIT={apple:'個',ball:'個',flower:'朵',fish:'條',heart:'顆'};
 const OBJNAME={apple:'蘋果',ball:'波',flower:'花',fish:'魚',heart:'心心'};
+/* 手写体（儿童手写笔画，非印刷字体）：1 为一竖加底部小横，无尖嘴；
+   4 为「斜+横」再一竖；其余按手写笔顺设计，页面显示与描红轮廓共用同一套路径。 */
 const DIGITS={
- 0:'M 50 22 C 22 22 22 118 50 118 C 78 118 78 22 50 22 Z',
- 1:'M 28 46 L 50 24 L 50 118 M 32 118 L 68 118',
- 2:'M 24 50 C 24 26 76 26 76 50 C 76 72 24 94 24 118 L 80 118',
- 3:'M 26 40 C 44 24 76 30 70 54 C 66 70 42 68 50 82 C 56 94 74 96 64 116 C 54 132 28 124 22 114',
- 4:'M 62 118 L 62 22 L 18 84 L 84 84',
- 5:'M 78 28 L 30 28 L 26 70 C 46 58 78 62 76 92 C 74 118 42 128 24 110',
- 6:'M 72 30 C 50 18 26 46 26 86 C 26 116 48 126 64 116 C 80 106 78 84 62 82 C 48 80 30 92 26 86',
- 7:'M 20 30 L 80 30 L 46 118',
- 8:'M 50 70 C 26 60 26 24 50 24 C 74 24 74 60 50 70 C 26 80 24 118 50 118 C 76 118 74 80 50 70 Z',
- 9:'M 72 80 C 56 90 32 80 34 54 C 36 28 62 22 72 42 C 80 58 70 86 68 102 C 65 122 44 126 28 112'
+ 0:'M 50 26 C 28 26 28 114 50 114 C 72 114 72 26 50 26 Z',
+ 1:'M 50 28 L 50 114 M 34 114 L 66 114',
+ 2:'M 28 50 C 28 30 72 30 72 50 C 72 70 30 92 28 114 L 78 114',
+ 3:'M 28 40 C 46 28 70 34 68 54 C 66 70 46 68 50 80 C 54 92 70 96 64 112 C 56 126 32 122 24 112',
+ 4:'M 62 24 L 22 84 L 80 84 M 62 24 L 62 116',
+ 5:'M 74 30 L 32 30 L 28 70 C 48 60 74 64 72 92 C 70 116 44 124 26 108',
+ 6:'M 68 30 C 48 22 28 48 28 84 C 28 112 48 122 62 114 C 76 106 76 86 62 84 C 50 82 32 90 28 86',
+ 7:'M 22 32 L 78 32 L 46 116',
+ 8:'M 50 70 C 30 60 28 28 50 28 C 72 28 70 60 50 70 C 30 80 26 114 50 114 C 74 114 70 80 50 70 Z',
+ 9:'M 68 78 C 52 88 32 78 34 54 C 36 30 60 24 70 42 C 78 58 68 84 66 100 C 62 122 42 124 28 110'
 };
-const START={0:[50,22],1:[28,46],2:[24,50],3:[26,40],4:[62,22],5:[78,28],6:[72,30],7:[20,30],8:[50,24],9:[72,42]};
+const START={0:[50,26],1:[50,28],2:[28,50],3:[28,40],4:[62,24],5:[74,30],6:[68,30],7:[22,32],8:[50,28],9:[68,78]};
 const AUDIO_DIGIT={0:'n0.mp3',1:'n1.mp3',2:'n2.mp3',3:'n3.mp3',4:'n4.mp3',5:'n5.mp3',6:'n6.mp3',7:'n7.mp3',8:'n8.mp3',9:'n9.mp3'};
 
 /* ===== 状态 ===== */
@@ -143,6 +146,11 @@ function ico(kind,color,size){
   if(kind==='pen')return '<svg '+a+'><rect x="9" y="4" width="16" height="26" rx="4" fill="'+color+'" transform="rotate(35 20 20)"/><path d="M30 30l6 6" stroke="#6b7280" stroke-width="3" stroke-linecap="round"/></svg>';
   if(kind==='ear')return '<svg '+a+'><path d="M22 7 C13 7 10 14 10 21 C10 29 15 34 21 34 C26 34 29 30 29 25 C29 21 26 19 23 19 C21 19 20 21 20 23" stroke="'+color+'" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M24 12c4 2 6 6 6 10" stroke="'+color+'" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
   return S('M20 5 L35 35 L5 35Z');
+}
+/* 用同一套手写路径显示数字，确保「看到的手写体」与「要描的轮廓」完全一致 */
+function digitSvg(n,size,color){
+  size=size||100;color=color||'#f39c2d';
+  return '<svg width="'+size+'" height="'+(size*1.4)+'" viewBox="0 0 100 140" style="display:block;margin:0 auto"><path d="'+DIGITS[n]+'" fill="none" stroke="'+color+'" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
 
 /* ===== 声音 ===== */
@@ -204,14 +212,14 @@ function homeHtml(){
     b('c3','gift','我的禮物',''+state.boxes+' 份禮物等住你',"go('gift')")+
     '</div>';
 }
-function dotsHtml(list,cur){return '<div class="dots">'+ORDER.map(function(n,i){return '<span class="dot'+(list.indexOf(n)>=0?' on':'')+(i===cur?' cur':'')+'">'+n+'</span>'}).join('')+'</div>'}
+function dotsHtml(list,cur){return '<div class="dots">'+ORDER.map(function(n,i){return '<span class="dot'+(list.indexOf(n)>=0?' on':'')+(i===cur?' cur':'')+'"><svg width="12" height="17" viewBox="0 0 100 140"><path d="'+DIGITS[n]+'" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'}).join('')+'</div>'}
 function recHtml(){
   const n=ORDER[recIdx],col=['#f39c2d','#3a86d4','#3fa64a','#e46ba8','#8b5cf6'][recIdx%5];
   let items='';
   if(n===0)items='<div style="color:#9aa4b2;font-size:17px;font-weight:800">一個都沒有</div>';
   else for(let i=0;i<n;i++)items+=ico(OBJ[recIdx%5],col,46);
   return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">認數字</span><span class="spacer"></span><button class="small-btn" onclick="go(\'quiz\')">考一考</button></div>'+
-    '<div class="card"><div style="text-align:center"><div class="rec-num" style="color:'+col+'">'+n+'</div>'+
+    '<div class="card"><div style="text-align:center"><div class="rec-num">'+digitSvg(n,92,col)+'</div>'+
     '<button class="small-btn" style="margin-top:6px" onclick="sayDigit('+n+')">'+ico('ear',col,20)+' 聽讀音</button>'+
     '<div class="items">'+items+'</div><p class="hint">'+(n===0?NAMES[n]+' · 一個都沒有':NAMES[n]+' · '+n+UNIT[OBJ[recIdx%5]]+OBJNAME[OBJ[recIdx%5]])+'</p></div>'+
     '<div class="row"><button class="big-btn" onclick="recNext()">下一個</button></div>'+dotsHtml(state.recDone,recIdx)+'</div>';
@@ -230,7 +238,7 @@ function newQuiz(){
   while(quizOpts.length<4){const n=ORDER[Math.floor(Math.random()*10)];if(quizOpts.indexOf(n)<0)quizOpts.push(n)}
   quizOpts[Math.floor(Math.random()*4)]=quizAns;
   const box=document.getElementById('qopts');if(!box)return;
-  box.innerHTML=quizOpts.map(function(n,i){return '<button class="qopt" id="qo'+i+'" onclick="pickQuiz('+i+')">'+n+'</button>'}).join('');
+  box.innerHTML=quizOpts.map(function(n,i){return '<button class="qopt" id="qo'+i+'" onclick="pickQuiz('+i+')">'+digitSvg(n,44,'#3a86d4')+'</button>'}).join('');
   sayDigit(quizAns);
 }
 function replayQuiz(){sayDigit(quizAns)}
@@ -256,7 +264,7 @@ let pad=null,ctx=null,maskData=null,skel=[],curDigit=1,segs=[],drawing=false,act
 function traceHtml(){
   const n=ORDER[traceIdx];curDigit=n;segs=[];drawing=false;activeSeg=null;traceLock=false;
   return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">寫數字</span><span class="spacer"></span><button class="small-btn" onclick="sayDigit('+n+')">'+ico('ear','#3a86d4',20)+' 聽</button></div>'+
-  '<div class="card"><div style="text-align:center;font-size:64px;font-weight:900;color:#f39c2d;line-height:1">'+n+'</div>'+
+  '<div class="card"><div style="text-align:center">'+digitSvg(n,50,'#f39c2d')+'</div>'+
   '<div class="trace-tip">沿住虛線寫，寫完撳完成</div>'+
   '<div class="trace-wrap"><canvas id="pad"></canvas></div>'+
   '<div class="row"><button class="big-btn ghost" onclick="initPad()">重寫</button><button class="big-btn green" onclick="finishTrace()">完成</button></div>'+
