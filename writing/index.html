@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>啟展數字樂園 · KeeGee Number Land</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 <style>
 :root{
   --bg:#f5f7fa;--surface:#fff;--ink:#26313f;--muted:#6b7280;
@@ -59,6 +60,12 @@ footer{text-align:center;color:#9aa4b2;font-size:12px;margin-top:22px;padding-to
 .pick-btn:active{transform:scale(.94)}
 .pick-btn.on{border-color:var(--orange);background:#fff6e8;box-shadow:0 3px 0 #ffd8a1}
 .pick-btn svg{width:100%;max-width:30px;height:auto}
+.grp-row{display:flex;gap:10px;justify-content:center;margin-bottom:10px}
+.grp-btn{flex:1;max-width:160px;min-height:68px;border:2px solid var(--border);border-radius:12px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:2px;padding:6px;box-shadow:0 2px 0 rgba(0,0,0,.05)}
+.grp-btn.on{border-color:var(--blue);background:#e8f3ff;box-shadow:0 3px 0 #bcd8f5}
+.grp-btn svg{width:26px;height:auto}
+.icon-btn{width:62px;height:54px;padding:0;display:flex;align-items:center;justify-content:center}
+.back.icon-btn{width:44px;height:42px;font-size:26px;line-height:1;padding:0}
 .quiz-opts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .qopt{width:76px;height:76px;border-radius:50%;border:3px solid var(--border);background:#fff;font-size:38px;font-weight:900;color:var(--blue);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .qopt:active{transform:scale(.94)}
@@ -89,6 +96,10 @@ footer{text-align:center;color:#9aa4b2;font-size:12px;margin-top:22px;padding-to
 .bounce{animation:bounce 1s infinite}
 .shake{animation:shake .4s}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes rise{from{transform:translate(-50%,40vh) scale(.4);opacity:0}to{transform:translate(-50%,-70vh) scale(1.2);opacity:1}}
+@keyframes bubbleUp{from{transform:translateY(0) scale(.3);opacity:0}25%{opacity:.95}to{transform:translateY(-85vh) scale(1.5);opacity:0}}
+@keyframes burst{0%{transform:scale(.2);opacity:0}35%{opacity:1}100%{transform:scale(1.7);opacity:0}}
+@keyframes spinSlow{to{transform:rotate(360deg)}}
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:rgba(38,49,63,.92);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:10000}
 @media(max-width:480px){.home-title{font-size:26px}.rec-num{font-size:104px}.brand{font-size:19px}.mbtn .tx b{font-size:18px}.mbtn .bub{width:52px;height:52px}.mbtn .bub svg{width:38px;height:38px}}
 </style>
@@ -110,6 +121,7 @@ footer{text-align:center;color:#9aa4b2;font-size:12px;margin-top:22px;padding-to
    3) 描红判定宽松：笔迹落在轮廓内 + 轮廓被覆盖，二者兼顾，避免误判打击兴趣。
    4) 虚线内加绿色箭头标示起笔与笔顺方向，孩子在框内不迷路。 */
 const ORDER=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,0];
+const QUIZ_POOLS={small:[0,1,2,3,4,5,6,7,8,9],big:[10,11,12,13,14,15,16,17,18,19,20]};
 const DIGIT_CN=['零','一','二','三','四','五','六','七','八','九'];
 function cnName(n){
   if(n<10)return DIGIT_CN[n];
@@ -167,6 +179,8 @@ function ico(kind,color,size){
   if(kind==='sun')return '<svg '+a+'><circle cx="20" cy="20" r="10" fill="#ffcf4a"/>'+[0,45,90,135,180,225,270,315].map(function(d){return '<line x1="20" y1="3" x2="20" y2="9" stroke="#ffcf4a" stroke-width="3" stroke-linecap="round" transform="rotate('+d+' 20 20)"/>'}).join('')+'<circle cx="16.5" cy="18.5" r="1.4" fill="#7a5a12"/><circle cx="23.5" cy="18.5" r="1.4" fill="#7a5a12"/><path d="M16 24 Q20 28 24 24" stroke="#7a5a12" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
   if(kind==='gift')return '<svg '+a+'><rect x="6" y="17" width="28" height="19" rx="3" fill="'+color+'"/><rect x="4" y="13" width="32" height="7" rx="2" fill="#ffd45e"/><path d="M20 13 C12 5 8 10 20 13 C32 10 28 5 20 13Z" fill="'+color+'"/><rect x="17" y="13" width="6" height="23" fill="#ffd45e"/></svg>';
   if(kind==='trophy')return '<svg '+a+'><path d="M11 6h18v11c0 7-4 11-9 11s-9-4-9-11Z" fill="#ffd45e"/><path d="M11 9H6v5c0 4 3 6 6 6M29 9h5v5c0 4 3 6 6 6" stroke="#f2b32e" stroke-width="3" fill="none"/><rect x="16" y="28" width="8" height="6" fill="#e0a21e"/><rect x="11" y="34" width="18" height="4" rx="2" fill="#e0a21e"/></svg>';
+  if(kind==='redo')return '<svg '+a+'><path d="M31 20a11 11 0 1 1-4-8.5" stroke="'+color+'" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M31 7v9h-9" stroke="'+color+'" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if(kind==='check')return '<svg '+a+'><path d="M9 21l7 7 15-17" stroke="'+color+'" stroke-width="4.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   if(kind==='pen')return '<svg '+a+'><rect x="9" y="4" width="16" height="26" rx="4" fill="'+color+'" transform="rotate(35 20 20)"/><path d="M30 30l6 6" stroke="#6b7280" stroke-width="3" stroke-linecap="round"/></svg>';
   if(kind==='ear')return '<svg '+a+'><path d="M22 7 C13 7 10 14 10 21 C10 29 15 34 21 34 C26 34 29 30 29 25 C29 21 26 19 23 19 C21 19 20 21 20 23" stroke="'+color+'" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M24 12c4 2 6 6 6 10" stroke="'+color+'" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
   return S('M20 5 L35 35 L5 35Z');
@@ -198,17 +212,47 @@ function sfx(kind){
 function clearFx(){document.querySelectorAll('.cele-layer,.enc-layer').forEach(function(n){n.remove()})}
 function celebrate(word){
   clearFx();sfx('ok');
-  const L=document.createElement('div');L.className='cele-layer';
+  const kinds=['confetti','rocket','rainbow','bubbles','fireworks'];
+  const kind=kinds[fxSeq++%kinds.length];
   const cols=['#f2b32e','#e5484d','#3a86d4','#3fa64a','#8b5cf6','#f5822a'];
-  for(let i=0;i<42;i++){
-    const d=document.createElement('div');d.className='cdrop';
-    const s=14+Math.random()*22;d.style.width=s+'px';d.style.height=s+'px';d.style.left=Math.random()*100+'%';
-    d.style.animationDuration=(1.1+Math.random()*1.1)+'s';d.style.animationDelay=(Math.random()*.3)+'s';
-    d.innerHTML=Math.random()<.5?ico('star',cols[i%cols.length],s):'<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'"><path d="M12 22C-3 12 4 2 12 8C20 2 27 12 12 22Z" fill="'+cols[i%cols.length]+'"/></svg>';
-    L.appendChild(d);
+  const L=document.createElement('div');L.className='cele-layer';L.setAttribute('data-fx',kind);
+  const w=document.createElement('div');w.className='cele-word';
+  w.innerHTML=ico(kind==='rocket'?'trophy':'star','#ffd45e',90)+(word?'<b>'+word+'</b>':'');
+  L.appendChild(w);
+  if(kind==='confetti'){
+    for(let i=0;i<42;i++){
+      const d=document.createElement('div');d.className='cdrop';
+      const s=14+Math.random()*22;d.style.width=s+'px';d.style.height=s+'px';d.style.left=Math.random()*100+'%';
+      d.style.animationDuration=(1.1+Math.random()*1.1)+'s';d.style.animationDelay=(Math.random()*.3)+'s';
+      d.innerHTML=Math.random()<.5?ico('star',cols[i%cols.length],s):'<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'"><path d="M12 22C-3 12 4 2 12 8C20 2 27 12 12 22Z" fill="'+cols[i%cols.length]+'"/></svg>';
+      L.appendChild(d);
+    }
+  }else if(kind==='rocket'){
+    w.style.animation='rise 1.6s cubic-bezier(.2,.8,.3,1) both';
+    for(let i=0;i<28;i++){
+      const b=document.createElement('div');const s=8+Math.random()*12;
+      b.style.cssText='position:absolute;left:'+(18+Math.random()*64)+'%;top:'+(72+Math.random()*28)+'%;width:'+s+'px;height:'+s+'px;border-radius:50%;background:'+cols[i%6]+';animation:bubbleUp '+(1.1+Math.random()*.7)+'s '+(Math.random()*.35)+'s linear forwards';
+      L.appendChild(b);
+    }
+  }else if(kind==='rainbow'){
+    let arcs='';const rc=['#e5484d','#f39c2d','#ffd45e','#3fa64a','#3a86d4','#8b5cf6','#e46ba8'];
+    rc.forEach(function(c,i){const r=38+i*14;arcs+='<path d="M '+(130-r)+' 132 A '+r+' '+r+' 0 0 1 '+(130+r)+' 132" stroke="'+c+'" stroke-width="11" fill="none" stroke-linecap="round"/>'});
+    const rb=document.createElement('div');rb.style.cssText='position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);animation:pop .6s both';rb.innerHTML='<svg width="270" height="150" viewBox="0 0 260 150">'+arcs+'</svg>';L.appendChild(rb);
+    w.style.top='66%';w.style.animation='bounce 1s .3s infinite';
+  }else if(kind==='bubbles'){
+    for(let i=0;i<34;i++){
+      const b=document.createElement('div');const s=12+Math.random()*26;
+      b.style.cssText='position:absolute;left:'+(5+Math.random()*90)+'%;top:'+(65+Math.random()*35)+'%;width:'+s+'px;height:'+s+'px;border-radius:50%;border:3px solid '+cols[i%6]+';background:rgba(255,255,255,.35);animation:bubbleUp '+(1.1+Math.random()*.9)+'s '+(Math.random()*.5)+'s linear forwards';
+      L.appendChild(b);
+    }
+  }else{
+    for(let k=0;k<5;k++){
+      const cx=15+Math.random()*70,cy=14+Math.random()*48;let lines='';
+      for(let i=0;i<12;i++){const a=i*Math.PI/6;lines+='<line x1="0" y1="0" x2="'+(Math.cos(a)*42).toFixed(1)+'" y2="'+(Math.sin(a)*42).toFixed(1)+'" stroke="'+cols[k%6]+'" stroke-width="4" stroke-linecap="round"/>'}
+      const f=document.createElement('div');f.style.cssText='position:absolute;left:'+cx+'%;top:'+cy+'%;animation:burst 1.25s '+(k*.16)+'s both';f.innerHTML='<svg width="92" height="92" viewBox="-46 -46 92 92">'+lines+'</svg>';L.appendChild(f);
+    }
   }
-  const w=document.createElement('div');w.className='cele-word';w.innerHTML=ico('trophy','#ffd45e',90)+'<b>'+word+'</b>';L.appendChild(w);
-  document.body.appendChild(L);setTimeout(function(){L.remove()},1900);
+  document.body.appendChild(L);setTimeout(function(){L.remove()},2300);
 }
 function encourage(msg){
   clearFx();sfx('soft');
@@ -220,7 +264,7 @@ let toastT=null;
 function toast(msg){let t=document.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}t.textContent=msg;clearTimeout(toastT);toastT=setTimeout(function(){t.remove()},1800)}
 
 /* ===== 页面 ===== */
-let screen='home',learnIdx=0,learnPhase='listen',quizAns=0,quizOpts=[],traceLock=false;
+let screen='home',learnIdx=0,learnPhase='listen',quizAns=0,quizOpts=[],traceLock=false,quizGroup='small',fxSeq=0;
 function go(s){stopVoice();clearFx();screen=s;const app=document.getElementById('app');
   if(s==='home')app.innerHTML=homeHtml();
   else if(s==='learn'){learnPhase='listen';app.innerHTML=learnHtml();sayDigit(ORDER[learnIdx])}
@@ -250,7 +294,7 @@ function pickNumber(n){
 }
 function learnHtml(){
   const n=ORDER[learnIdx],col=['#f39c2d','#3a86d4','#3fa64a','#e46ba8','#8b5cf6'][learnIdx%5];
-  if(learnPhase==='write')return writeHtml(n,col);
+  if(learnPhase==='write')return traceHtml();
   let items='';
   if(n===0)items='<div style="color:#9aa4b2;font-size:17px;font-weight:800">一個都沒有</div>';
   else{
@@ -264,36 +308,27 @@ function learnHtml(){
     '<div class="row"><button class="big-btn" onclick="startWrite()">我聽到喇，開始寫</button></div>'+
     dotsHtml(state.learnDone,learnIdx)+'</div>'+pickerHtml(n);
 }
-function startWrite(){
-  learnPhase='write';
-  const app=document.getElementById('app');app.innerHTML=learnHtml();initPad();
-  // 读音在动笔前已播；这里再播一次确保建立「声音—字形」对应，孩子边听边下笔
-  sayDigit(ORDER[learnIdx]);
-}
-function writeHtml(n,col){
-  return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">寫數字 '+cnName(n)+'</span><span class="spacer"></span><button class="small-btn" onclick="sayDigit('+n+')">'+ico('ear','#3a86d4',20)+' 聽</button></div>'+
-  '<div class="card"><div style="text-align:center">'+digitSvg(n,n>=10?44:50,col)+'</div>'+
-  '<div class="trace-tip">由綠色圓點起步，跟住箭頭沿虛線寫</div>'+
-  '<div class="legend"><span><i style="background:#3fa64a"></i>起筆</span><span><i style="background:#f39c2d"></i>箭頭＝筆順方向</span></div>'+
-  '<div class="trace-wrap"><canvas id="pad"></canvas></div>'+
-  '<div class="row"><button class="big-btn ghost" onclick="initPad()">重寫</button><button class="big-btn green" onclick="finishTrace()">完成</button></div>'+
-  dotsHtml(state.learnDone,learnIdx)+'</div>'+pickerHtml(n);
-}
 function finishLearnNumber(){
   const n=ORDER[learnIdx];
   if(state.learnDone.indexOf(n)<0){state.learnDone.push(n);stars(2)}
   // 完成后回到同一个数字的认字页，由孩子自己点选下一个想写的数字
   go('learn');
 }
+function grpBtn(g,a,b,label){
+  return '<button class="grp-btn'+(quizGroup===g?' on':'')+'" onclick="setQuizGroup(\''+g+'\')" aria-label="'+label+'">'+digitSvg(a,26,'#3a86d4')+digitSvg(b,26,'#3a86d4')+'</button>';
+}
 function quizHtml(){
   return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">聽聲音揀數字</span><span class="spacer"></span></div>'+
-  '<div class="card"><p class="hint" style="font-size:16px">聽一聽，圈出啱嘅數字（0–20）</p><div style="text-align:center;margin:8px 0"><button class="small-btn" onclick="replayQuiz()">'+ico('ear','#3a86d4',20)+' 再聽一次</button></div><div class="quiz-opts" id="qopts"></div></div>';
+  '<div class="card"><div class="grp-row">'+grpBtn('small',0,9,'0 到 9')+grpBtn('big',10,20,'10 到 20')+'</div>'+
+  '<p class="hint" style="font-size:16px">聽一聽，圈出啱嘅數字</p><div style="text-align:center;margin:8px 0"><button class="small-btn" onclick="replayQuiz()">'+ico('ear','#3a86d4',20)+' 再聽一次</button></div><div class="quiz-opts" id="qopts"></div></div>';
 }
+function setQuizGroup(g){quizGroup=g;go('quiz')}
 function newQuiz(){
-  quizAns=ORDER[Math.floor(Math.random()*ORDER.length)];
+  const pool=QUIZ_POOLS[quizGroup]||QUIZ_POOLS.small;
+  quizAns=pool[Math.floor(Math.random()*pool.length)];
   quizOpts=[quizAns];
   while(quizOpts.length<4){
-    const n=ORDER[Math.floor(Math.random()*ORDER.length)];
+    const n=pool[Math.floor(Math.random()*pool.length)];
     if(quizOpts.indexOf(n)<0)quizOpts.push(n);
   }
   // 洗牌，避免正确答案总在第一位
@@ -333,6 +368,8 @@ function startWrite(){
 const PAD=340,SC=PAD/140,OX=(PAD-100*SC)/2,OY=0;
 let pad=null,ctx=null,maskData=null,skel=[],curDigit=1,segs=[],drawing=false,activeSeg=null,dpr=1;
 let measurePath=null;
+window.addEventListener('pointerup',function(){drawing=false;activeSeg=null});
+window.addEventListener('pointercancel',function(){drawing=false;activeSeg=null});
 function ensureMeasure(){
   if(measurePath)return;
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -341,7 +378,7 @@ function ensureMeasure(){
   measurePath=document.createElementNS('http://www.w3.org/2000/svg','path');
   svg.appendChild(measurePath);document.body.appendChild(svg);
 }
-/* 沿每条笔画取两个方向的箭头：先把数字轮廓拆成独立笔画，再按笔画长度定点 */
+/* 沿每条笔画取三个方向箭头，孩子无需读文字也能看懂笔顺 */
 function arrowsOf(n){
   ensureMeasure();
   const out=[];
@@ -351,7 +388,7 @@ function arrowsOf(n){
       measurePath.setAttribute('d',d);
       let L=0;try{L=measurePath.getTotalLength()}catch(e){return}
       if(L<14)return;
-      [0.30,0.66].forEach(function(t){
+      [0.22,0.5,0.78].forEach(function(t){
         const p=measurePath.getPointAtLength(L*t);
         const q=measurePath.getPointAtLength(Math.min(L,L*t+2));
         out.push({x:g.dx+g.s*p.x,y:g.dy+g.s*p.y,a:Math.atan2(q.y-p.y,q.x-p.x)});
@@ -362,12 +399,9 @@ function arrowsOf(n){
 }
 function traceHtml(){
   const n=ORDER[learnIdx];
-  return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">寫數字 '+cnName(n)+'</span><span class="spacer"></span><button class="small-btn" onclick="sayDigit('+n+')">'+ico('ear','#3a86d4',20)+' 聽</button></div>'+
-  '<div class="card"><div style="text-align:center">'+digitSvg(n,n>=10?44:50,'#f39c2d')+'</div>'+
-  '<div class="trace-tip">由綠色圓點起步，跟住箭頭沿虛線寫</div>'+
-  '<div class="legend"><span><i style="background:#3fa64a"></i>起筆</span><span><i style="background:#f39c2d"></i>箭頭＝筆順方向</span></div>'+
-  '<div class="trace-wrap"><canvas id="pad"></canvas></div>'+
-  '<div class="row"><button class="big-btn ghost" onclick="initPad()">重寫</button><button class="big-btn green" onclick="finishTrace()">完成</button></div>'+
+  return '<div class="bar"><button class="back icon-btn" onclick="go(\'home\')" aria-label="返回">‹</button><span class="helmet">'+digitSvg(n,26,'#f39c2d')+'</span><span class="spacer"></span><button class="small-btn icon-btn" onclick="sayDigit('+n+')" aria-label="再聽一次">'+ico('ear','#3a86d4',22)+'</button></div>'+
+  '<div class="card"><div class="trace-wrap"><canvas id="pad"></canvas></div>'+
+  '<div class="row"><button class="big-btn ghost icon-btn" onclick="initPad()" aria-label="重寫">'+ico('redo','#6b7280',28)+'</button><button class="big-btn green icon-btn" onclick="finishTrace()" aria-label="完成">'+ico('check','#fff',30)+'</button></div>'+
   dotsHtml(state.learnDone,learnIdx)+'</div>'+pickerHtml(n);
 }
 function initPad(){
@@ -385,12 +419,11 @@ function initPad(){
   maskData=mx.getImageData(0,0,PAD,PAD).data;
   skel=[];for(let y=0;y<PAD;y+=4)for(let x=0;x<PAD;x+=4)if(maskData[(y*PAD+x)*4+3]>90)skel.push([x,y]);
   segs=[];drawing=false;activeSeg=null;traceLock=false;drawPad();
-  pad.onpointerdown=function(e){if(traceLock)return;e.preventDefault();pad.setPointerCapture(e.pointerId);drawing=true;activeSeg=[];segs.push(activeSeg);addPoint(e)};
+  pad.onpointerdown=function(e){if(traceLock)return;e.preventDefault();try{pad.setPointerCapture(e.pointerId)}catch(err){}drawing=true;activeSeg=[];segs.push(activeSeg);addPoint(e)};
   pad.onpointermove=function(e){if(!drawing||traceLock)return;e.preventDefault();addPoint(e)};
-  pad.onpointerup=function(){drawing=false;activeSeg=null};
-  pad.onpointercancel=function(){drawing=false;activeSeg=null};
 }
 function addPoint(e){
+  if(!pad||!activeSeg)return;
   const r=pad.getBoundingClientRect();
   const x=(e.clientX-r.left)*PAD/r.width,y=(e.clientY-r.top)*PAD/r.height;
   if(x<0||y<0||x>PAD||y>PAD)return;
@@ -410,7 +443,7 @@ function drawPad(){
   ctx.restore();
   // 折线箭头：沿笔顺方向，位于虚线之内
   arrowsOf(curDigit).forEach(function(a){
-    const x=OX+a.x*SC,y=OY+a.y*SC,sz=9*dpr;
+    const x=OX+a.x*SC,y=OY+a.y*SC,sz=11*dpr;
     ctx.save();ctx.translate(x*dpr,y*dpr);ctx.rotate(a.a);
     ctx.beginPath();ctx.moveTo(sz,0);ctx.lineTo(-sz*.75,-sz*.7);ctx.lineTo(-sz*.35,0);ctx.lineTo(-sz*.75,sz*.7);ctx.closePath();
     ctx.fillStyle='#f39c2d';ctx.fill();ctx.restore();
@@ -418,7 +451,7 @@ function drawPad(){
   // 起笔绿点：两位数的第一个数字起点
   const g0=glyphsOf(curDigit)[0],st=START[curDigit<10?curDigit:Math.floor(curDigit/10)];
   const sx=OX+(g0.dx+g0.s*st[0])*SC,sy=OY+(g0.dy+g0.s*st[1])*SC;
-  ctx.beginPath();ctx.arc(sx*dpr,sy*dpr,7*dpr,0,7);ctx.fillStyle='#3fa64a';ctx.fill();
+  ctx.beginPath();ctx.arc(sx*dpr,sy*dpr,9*dpr,0,7);ctx.fillStyle='#3fa64a';ctx.fill();
   // 孩子笔迹
   segs.forEach(function(seg){
     if(seg.length<2)return;
@@ -443,7 +476,7 @@ function finishTrace(){
   if(traceLock)return;
   if(judgeTrace()){
     traceLock=true;
-    celebrate('寫啱啦！');say('','好叻！寫啱啦！');sfx('ok');
+    celebrate('');say('','好叻！寫啱啦！');sfx('ok');
     const card=document.querySelector('.card');if(card)card.classList.add('shake');
     setTimeout(finishLearnNumber,1850);
   }else{
