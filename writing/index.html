@@ -162,7 +162,7 @@ let state={stars:0,boxes:0,learnDone:[],giftOpen:0};
 try{const s=JSON.parse(localStorage.getItem('kgNumState')||'null');if(s)state=Object.assign(state,s);}catch(e){}
 if(!Array.isArray(state.learnDone))state.learnDone=(state.traceDone||state.recDone||[]).slice();
 function save(){try{localStorage.setItem('kgNumState',JSON.stringify(state))}catch(e){}}
-function stars(n){state.stars+=n;const add=Math.floor(state.stars/5)-state.boxes;if(add>0){state.boxes+=add;state.giftOpen=state.boxes;}save();renderStars();if(add>0)setTimeout(()=>toast('有新禮物！'),900);}
+function stars(n){state.stars+=n;const add=Math.floor(state.stars/5)-state.boxes;if(add>0)state.boxes+=add;save();renderStars();if(add>0)setTimeout(()=>toast('有新禮物！'),900);}
 function renderStars(){const el=document.getElementById('starBox');if(el)el.innerHTML=ico('star','#f39c2d',20)+'<span>'+state.stars+'</span>';}
 
 /* ===== 图标 ===== */
@@ -193,10 +193,11 @@ function digitSvg(n,size,color){
 }
 
 /* ===== 声音 ===== */
+const SHARECODE=(location.search.match(/sharecode=([^&]+)/)||[])[1]||'';
 let curAudio=null,voiceToken=0;
 function stopVoice(){voiceToken++;if(curAudio){try{curAudio.pause();curAudio.currentTime=0}catch(e){}curAudio=null}try{speechSynthesis.cancel()}catch(e){}}
 function tts(text){try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-HK';u.rate=.82;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}}
-function say(file,text){stopVoice();const my=voiceToken;if(!file){tts(text);return}const a=new Audio('audio/'+file);curAudio=a;a.play().catch(function(){if(my===voiceToken)tts(text)})}
+function say(file,text){stopVoice();const my=voiceToken;if(!file){tts(text);return}const a=new Audio('audio/'+file+(SHARECODE?'?sharecode='+encodeURIComponent(SHARECODE):''));curAudio=a;a.play().catch(function(){if(my===voiceToken)tts(text)})}
 function sayDigit(n){say(AUDIO_FILE(n),cnName(n))}
 let ac=null;
 function sfx(kind){
@@ -341,7 +342,7 @@ function replayQuiz(){sayDigit(quizAns)}
 function pickQuiz(i){
   if(boxLocked)return;boxLocked=true;
   const n=quizOpts[i],btn=document.getElementById('qo'+i);
-  if(n===quizAns){btn.classList.add('right');sfx('ok');celebrate('好叻！');stars(1);setTimeout(function(){boxLocked=false;newQuiz()},1700)}
+  if(n===quizAns){btn.classList.add('right');sfx('ok');celebrate('好叻！');stars(1);setTimeout(function(){boxLocked=false;newQuiz()},2400)}
   else{btn.classList.add('wrong');const j=quizOpts.indexOf(quizAns);document.getElementById('qo'+j).classList.add('right');encourage('再聽一次，你可以！');replayQuiz();setTimeout(function(){boxLocked=false;document.querySelectorAll('.qopt').forEach(function(b){b.className='qopt'});replayQuiz()},2100)}
 }
 let boxLocked=false;
@@ -352,7 +353,7 @@ function giftHtml(){
   else{inner='<div class="gift-hero">'+ico('gift','#cfd6e0',140)+'</div><h2>禮物尚未出現</h2><p>每認對或寫對 5 題，就可以得到一份禮物。</p><div class="row"><button class="big-btn blue" onclick="go(\'home\')">去玩遊戲</button></div>'}
   return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">我的禮物</span></div><div class="card gift-card">'+inner+'</div>';
 }
-function openGift(){state.giftOpen=state.boxes;save();celebrate('恭喜！');say('','嘩，禮物打開啦，你真係好叻！');setTimeout(function(){go('gift')},1900)}
+function openGift(){state.giftOpen=state.boxes;save();celebrate('恭喜！');say('','嘩，禮物打開啦，你真係好叻！');setTimeout(function(){go('gift')},2400)}
 
 /* ===== 描红：读音已在进入认字关时播放，动笔前再确认一次 ===== */
 function startWrite(){
@@ -367,35 +368,40 @@ function startWrite(){
 /* ===== 描红 ===== */
 const PAD=340,SC=PAD/140,OX=(PAD-100*SC)/2,OY=0;
 let pad=null,ctx=null,maskData=null,skel=[],curDigit=1,segs=[],drawing=false,activeSeg=null,dpr=1;
-let measurePath=null;
+let measurePath=null,arrowCache={};
 window.addEventListener('pointerup',function(){drawing=false;activeSeg=null});
 window.addEventListener('pointercancel',function(){drawing=false;activeSeg=null});
 function ensureMeasure(){
   if(measurePath)return;
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('width','0');svg.setAttribute('height','0');
-  svg.style.cssText='position:absolute;width:0;height:0;overflow:hidden';
+  svg.setAttribute('width','100');svg.setAttribute('height','140');
+  svg.style.cssText='position:absolute;left:-9999px;top:-9999px;width:100px;height:140px;opacity:0;pointer-events:none';
   measurePath=document.createElementNS('http://www.w3.org/2000/svg','path');
   svg.appendChild(measurePath);document.body.appendChild(svg);
 }
-/* 沿每条笔画取三个方向箭头，孩子无需读文字也能看懂笔顺 */
+/* 沿每条笔画取三个方向箭头；任何坐标 API 异常都不能阻断写字 */
 function arrowsOf(n){
-  ensureMeasure();
+  if(arrowCache[n])return arrowCache[n];
+  try{ensureMeasure()}catch(e){return []}
   const out=[];
   glyphsOf(n).forEach(function(g){
     g.d.split(/\s+(?=M)/).forEach(function(sub){
-      const d=sub.trim();if(!d)return;
-      measurePath.setAttribute('d',d);
-      let L=0;try{L=measurePath.getTotalLength()}catch(e){return}
-      if(L<14)return;
-      [0.22,0.5,0.78].forEach(function(t){
-        const p=measurePath.getPointAtLength(L*t);
-        const q=measurePath.getPointAtLength(Math.min(L,L*t+2));
-        out.push({x:g.dx+g.s*p.x,y:g.dy+g.s*p.y,a:Math.atan2(q.y-p.y,q.x-p.x)});
-      });
+      try{
+        const d=sub.trim();if(!d)return;
+        measurePath.setAttribute('d',d);
+        let L=0;try{L=measurePath.getTotalLength()}catch(e){return}
+        if(L<14)return;
+        [0.22,0.5,0.78].forEach(function(t){
+          try{
+            const p=measurePath.getPointAtLength(L*t);
+            const q=measurePath.getPointAtLength(Math.min(L,L*t+2));
+            out.push({x:g.dx+g.s*p.x,y:g.dy+g.s*p.y,a:Math.atan2(q.y-p.y,q.x-p.x)});
+          }catch(e){}
+        });
+      }catch(e){}
     });
   });
-  return out;
+  arrowCache[n]=out;return out;
 }
 function traceHtml(){
   const n=ORDER[learnIdx];
@@ -408,19 +414,24 @@ function initPad(){
   pad=document.getElementById('pad');if(!pad)return;
   curDigit=ORDER[learnIdx];
   dpr=window.devicePixelRatio||1;pad.width=PAD*dpr;pad.height=PAD*dpr;
-  ctx=pad.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
-  const mk=document.createElement('canvas');mk.width=PAD;mk.height=PAD;
-  const mx=mk.getContext('2d');mx.setTransform(SC,0,0,SC,OX,OY);
-  mx.strokeStyle='#fff';mx.lineCap='round';mx.lineJoin='round';
-  glyphsOf(curDigit).forEach(function(g){
-    mx.save();mx.translate(g.dx,g.dy);mx.scale(g.s,g.s);mx.lineWidth=15/g.s;
-    mx.stroke(new Path2D(g.d));mx.restore();
-  });
-  maskData=mx.getImageData(0,0,PAD,PAD).data;
-  skel=[];for(let y=0;y<PAD;y+=4)for(let x=0;x<PAD;x+=4)if(maskData[(y*PAD+x)*4+3]>90)skel.push([x,y]);
-  segs=[];drawing=false;activeSeg=null;traceLock=false;drawPad();
+  ctx=pad.getContext('2d');
+  if(ctx)ctx.setTransform(dpr,0,0,dpr,0,0);
+  segs=[];drawing=false;activeSeg=null;traceLock=false;maskData=null;skel=[];
+  // 先绑定落笔事件：即使后续轮廓/箭头绘制出错，孩子仍能写数字
   pad.onpointerdown=function(e){if(traceLock)return;e.preventDefault();try{pad.setPointerCapture(e.pointerId)}catch(err){}drawing=true;activeSeg=[];segs.push(activeSeg);addPoint(e)};
   pad.onpointermove=function(e){if(!drawing||traceLock)return;e.preventDefault();addPoint(e)};
+  try{
+    const mk=document.createElement('canvas');mk.width=PAD;mk.height=PAD;
+    const mx=mk.getContext('2d');mx.setTransform(SC,0,0,SC,OX,OY);
+    mx.strokeStyle='#fff';mx.lineCap='round';mx.lineJoin='round';
+    glyphsOf(curDigit).forEach(function(g){
+      mx.save();mx.translate(g.dx,g.dy);mx.scale(g.s,g.s);mx.lineWidth=15/g.s;
+      mx.stroke(new Path2D(g.d));mx.restore();
+    });
+    maskData=mx.getImageData(0,0,PAD,PAD).data;
+    skel=[];for(let y=0;y<PAD;y+=4)for(let x=0;x<PAD;x+=4)if(maskData[(y*PAD+x)*4+3]>90)skel.push([x,y]);
+  }catch(e){maskData=null;skel=[]}
+  try{drawPad()}catch(e){}
 }
 function addPoint(e){
   if(!pad||!activeSeg)return;
@@ -428,8 +439,8 @@ function addPoint(e){
   const x=(e.clientX-r.left)*PAD/r.width,y=(e.clientY-r.top)*PAD/r.height;
   if(x<0||y<0||x>PAD||y>PAD)return;
   const ix=Math.min(PAD-1,Math.max(0,Math.round(x))),iy=Math.min(PAD-1,Math.max(0,Math.round(y)));
-  const on=maskData[(iy*PAD+ix)*4+3]>60;
-  activeSeg.push([x,y,on]);drawPad();
+  const on=maskData ? maskData[(iy*PAD+ix)*4+3]>60 : true;
+  activeSeg.push([x,y,on]);try{drawPad()}catch(e){}
 }
 function drawPad(){
   if(!ctx)return;ctx.clearRect(0,0,PAD,PAD);
@@ -441,13 +452,15 @@ function drawPad(){
     ctx.stroke(new Path2D(g.d));ctx.restore();
   });
   ctx.restore();
-  // 折线箭头：沿笔顺方向，位于虚线之内
-  arrowsOf(curDigit).forEach(function(a){
-    const x=OX+a.x*SC,y=OY+a.y*SC,sz=11*dpr;
-    ctx.save();ctx.translate(x*dpr,y*dpr);ctx.rotate(a.a);
-    ctx.beginPath();ctx.moveTo(sz,0);ctx.lineTo(-sz*.75,-sz*.7);ctx.lineTo(-sz*.35,0);ctx.lineTo(-sz*.75,sz*.7);ctx.closePath();
-    ctx.fillStyle='#f39c2d';ctx.fill();ctx.restore();
-  });
+  // 折线箭头：沿笔顺方向，位于虚线之内；取点失败时静默跳过，不影响书写
+  try{
+    arrowsOf(curDigit).forEach(function(a){
+      const x=OX+a.x*SC,y=OY+a.y*SC,sz=11*dpr;
+      ctx.save();ctx.translate(x*dpr,y*dpr);ctx.rotate(a.a);
+      ctx.beginPath();ctx.moveTo(sz,0);ctx.lineTo(-sz*.75,-sz*.7);ctx.lineTo(-sz*.35,0);ctx.lineTo(-sz*.75,sz*.7);ctx.closePath();
+      ctx.fillStyle='#f39c2d';ctx.fill();ctx.restore();
+    });
+  }catch(e){}
   // 起笔绿点：两位数的第一个数字起点
   const g0=glyphsOf(curDigit)[0],st=START[curDigit<10?curDigit:Math.floor(curDigit/10)];
   const sx=OX+(g0.dx+g0.s*st[0])*SC,sy=OY+(g0.dy+g0.s*st[1])*SC;
@@ -463,7 +476,9 @@ function drawPad(){
 }
 function judgeTrace(){
   const pts=[];segs.forEach(function(s){s.forEach(function(p){pts.push(p)})});
-  if(pts.length<12||skel.length<10)return false;
+  if(pts.length<12)return false;
+  // 某些浏览器无法生成轮廓 mask 时，改为宽松判定，避免孩子写了却永远不通过
+  if(!maskData||skel.length<10)return true;
   let hit=0;pts.forEach(function(p){const x=Math.min(PAD-1,Math.max(0,Math.round(p[0]))),y=Math.min(PAD-1,Math.max(0,Math.round(p[1])));if(maskData[(y*PAD+x)*4+3]>60)hit++});
   const precision=hit/pts.length;
   let cov=0;skel.forEach(function(s){
@@ -478,7 +493,7 @@ function finishTrace(){
     traceLock=true;
     celebrate('');say('','好叻！寫啱啦！');sfx('ok');
     const card=document.querySelector('.card');if(card)card.classList.add('shake');
-    setTimeout(finishLearnNumber,1850);
+    setTimeout(finishLearnNumber,2400);
   }else{
     encourage('再試一次，你可以！');say('','跟住虛線慢慢寫，再試一次。');
     setTimeout(function(){if(pad)initPad()},900);
