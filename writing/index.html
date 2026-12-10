@@ -455,8 +455,8 @@ function drawPad(){
   // 折线箭头：沿笔顺方向，位于虚线之内；取点失败时静默跳过，不影响书写
   try{
     arrowsOf(curDigit).forEach(function(a){
-      const x=OX+a.x*SC,y=OY+a.y*SC,sz=11*dpr;
-      ctx.save();ctx.translate(x*dpr,y*dpr);ctx.rotate(a.a);
+      const x=OX+a.x*SC,y=OY+a.y*SC,sz=11;
+      ctx.save();ctx.translate(x,y);ctx.rotate(a.a);
       ctx.beginPath();ctx.moveTo(sz,0);ctx.lineTo(-sz*.75,-sz*.7);ctx.lineTo(-sz*.35,0);ctx.lineTo(-sz*.75,sz*.7);ctx.closePath();
       ctx.fillStyle='#f39c2d';ctx.fill();ctx.restore();
     });
@@ -464,13 +464,13 @@ function drawPad(){
   // 起笔绿点：两位数的第一个数字起点
   const g0=glyphsOf(curDigit)[0],st=START[curDigit<10?curDigit:Math.floor(curDigit/10)];
   const sx=OX+(g0.dx+g0.s*st[0])*SC,sy=OY+(g0.dy+g0.s*st[1])*SC;
-  ctx.beginPath();ctx.arc(sx*dpr,sy*dpr,9*dpr,0,7);ctx.fillStyle='#3fa64a';ctx.fill();
-  // 孩子笔迹
+  ctx.beginPath();ctx.arc(sx,sy,9,0,7);ctx.fillStyle='#3fa64a';ctx.fill();
+  // 孩子笔迹：坐标已按 dpr 存于物理像素，勿再乘 dpr
   segs.forEach(function(seg){
     if(seg.length<2)return;
     for(let i=1;i<seg.length;i++){
-      ctx.beginPath();ctx.moveTo(seg[i-1][0]*dpr,seg[i-1][1]*dpr);ctx.lineTo(seg[i][0]*dpr,seg[i][1]*dpr);
-      ctx.strokeStyle=seg[i][2]?'#f39c2d':'#c9d2de';ctx.lineWidth=(seg[i][2]?9:7)*dpr;ctx.lineCap='round';ctx.stroke();
+      ctx.beginPath();ctx.moveTo(seg[i-1][0],seg[i-1][1]);ctx.lineTo(seg[i][0],seg[i][1]);
+      ctx.strokeStyle=seg[i][2]?'#f39c2d':'#c9d2de';ctx.lineWidth=(seg[i][2]?9:7);ctx.lineCap='round';ctx.stroke();
     }
   });
 }
