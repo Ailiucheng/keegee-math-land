@@ -52,6 +52,13 @@ footer{text-align:center;color:#9aa4b2;font-size:12px;margin-top:22px;padding-to
 .dot.on,.dot.cur{color:#fff}
 .dot.on{background:var(--orange);color:#fff}
 .dot.cur{outline:3px solid #ffd8a1}
+.pick-card{padding:12px;margin-bottom:12px}
+.pick-title{text-align:center;font-size:15px;font-weight:900;color:var(--ink);margin:0 0 8px}
+.pick-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.pick-btn{min-height:52px;border:2px solid var(--border);border-radius:10px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:2px;transition:transform .1s,border-color .1s}
+.pick-btn:active{transform:scale(.94)}
+.pick-btn.on{border-color:var(--orange);background:#fff6e8;box-shadow:0 3px 0 #ffd8a1}
+.pick-btn svg{width:100%;max-width:30px;height:auto}
 .quiz-opts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .qopt{width:76px;height:76px;border-radius:50%;border:3px solid var(--border);background:#fff;font-size:38px;font-weight:900;color:var(--blue);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .qopt:active{transform:scale(.94)}
@@ -230,6 +237,17 @@ function homeHtml(){
     '</div>';
 }
 function dotsHtml(list,cur){return '<div class="dots">'+ORDER.map(function(n,i){return '<span class="dot'+(list.indexOf(n)>=0?' on':'')+(i===cur?' cur':'')+'"><svg width="11" height="15" viewBox="0 0 100 140">'+glyphsOf(n).map(function(g){return '<path d="'+g.d+'" transform="translate('+g.dx+' '+g.dy+') scale('+g.s+')" fill="none" stroke="currentColor" stroke-width="'+(14/g.s)+'" stroke-linecap="round" stroke-linejoin="round"/>'}).join('')+'</svg></span>'}).join('')+'</div>'}
+/* 自由选数字：点任意数字就回到「先听、再认、然后写」流程，读音仍在动笔前 */
+function pickerHtml(cur){
+  return '<div class="card pick-card"><div class="pick-title">揀一個數字 · 隨時轉</div><div class="pick-grid">'+
+    ORDER.map(function(x){return '<button class="pick-btn'+(x===cur?' on':'')+'" onclick="pickNumber('+x+')" aria-label="'+cnName(x)+'">'+digitSvg(x,26,'#3a86d4')+'</button>'}).join('')+
+    '</div></div>';
+}
+function pickNumber(n){
+  const i=ORDER.indexOf(n);if(i<0)return;
+  learnIdx=i;learnPhase='listen';
+  go('learn');
+}
 function learnHtml(){
   const n=ORDER[learnIdx],col=['#f39c2d','#3a86d4','#3fa64a','#e46ba8','#8b5cf6'][learnIdx%5];
   if(learnPhase==='write')return writeHtml(n,col);
@@ -244,7 +262,7 @@ function learnHtml(){
     '<button class="small-btn" style="margin-top:6px" onclick="sayDigit('+n+')">'+ico('ear',col,20)+' 再聽一次</button>'+
     '<div class="items">'+items+'</div><p class="hint">'+(n===0?cnName(n)+' · 一個都沒有':cnName(n)+' · '+n+UNIT[OBJ[learnIdx%5]]+OBJNAME[OBJ[learnIdx%5]])+'</p></div>'+
     '<div class="row"><button class="big-btn" onclick="startWrite()">我聽到喇，開始寫</button></div>'+
-    dotsHtml(state.learnDone,learnIdx)+'</div>';
+    dotsHtml(state.learnDone,learnIdx)+'</div>'+pickerHtml(n);
 }
 function startWrite(){
   learnPhase='write';
@@ -259,11 +277,12 @@ function writeHtml(n,col){
   '<div class="legend"><span><i style="background:#3fa64a"></i>起筆</span><span><i style="background:#f39c2d"></i>箭頭＝筆順方向</span></div>'+
   '<div class="trace-wrap"><canvas id="pad"></canvas></div>'+
   '<div class="row"><button class="big-btn ghost" onclick="initPad()">重寫</button><button class="big-btn green" onclick="finishTrace()">完成</button></div>'+
-  dotsHtml(state.learnDone,learnIdx)+'</div>';
+  dotsHtml(state.learnDone,learnIdx)+'</div>'+pickerHtml(n);
 }
-function learnNext(){
-  if(state.learnDone.indexOf(ORDER[learnIdx])<0){state.learnDone.push(ORDER[learnIdx]);stars(2)}
-  learnIdx=(learnIdx+1)%ORDER.length;
+function finishLearnNumber(){
+  const n=ORDER[learnIdx];
+  if(state.learnDone.indexOf(n)<0){state.learnDone.push(n);stars(2)}
+  // 完成后回到同一个数字的认字页，由孩子自己点选下一个想写的数字
   go('learn');
 }
 function quizHtml(){
@@ -349,7 +368,7 @@ function traceHtml(){
   '<div class="legend"><span><i style="background:#3fa64a"></i>起筆</span><span><i style="background:#f39c2d"></i>箭頭＝筆順方向</span></div>'+
   '<div class="trace-wrap"><canvas id="pad"></canvas></div>'+
   '<div class="row"><button class="big-btn ghost" onclick="initPad()">重寫</button><button class="big-btn green" onclick="finishTrace()">完成</button></div>'+
-  dotsHtml(state.learnDone,learnIdx)+'</div>';
+  dotsHtml(state.learnDone,learnIdx)+'</div>'+pickerHtml(n);
 }
 function initPad(){
   pad=document.getElementById('pad');if(!pad)return;
@@ -426,7 +445,7 @@ function finishTrace(){
     traceLock=true;
     celebrate('寫啱啦！');say('','好叻！寫啱啦！');sfx('ok');
     const card=document.querySelector('.card');if(card)card.classList.add('shake');
-    setTimeout(learnNext,1850);
+    setTimeout(finishLearnNumber,1850);
   }else{
     encourage('再試一次，你可以！');say('','跟住虛線慢慢寫，再試一次。');
     setTimeout(function(){if(pad)initPad()},900);
