@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>啟展數字樂園 · KeeGee Number Land</title>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
 <style>
 :root{
   --bg:#f5f7fa;--surface:#fff;--ink:#26313f;--muted:#6b7280;
@@ -22,6 +23,17 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;pa
 .starbox svg{width:20px;height:20px}
 #app{display:block}
 footer{text-align:center;color:#9aa4b2;font-size:12px;margin-top:22px;padding-top:10px;border-top:1px solid var(--border)}
+.nick-mask{position:fixed;inset:0;background:rgba(20,32,48,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px}
+.nick-card{background:#fff;border-radius:18px;padding:22px 18px;width:100%;max-width:360px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.nick-card .nk-face{font-size:44px;line-height:1}
+.nick-card h2{font-size:21px;margin:8px 0 4px;color:var(--ink)}
+.nick-card p{font-size:14px;color:var(--muted);margin:0 0 14px}
+.nick-input{width:100%;border:2px solid var(--border);border-radius:12px;padding:12px 14px;font-size:18px;text-align:center;font-family:inherit;outline:none}
+.nick-input:focus{border-color:var(--orange)}
+.nick-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.nick-chip{border:1.5px solid var(--border);background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;font-weight:800;color:var(--ink);cursor:pointer}
+.nick-chip:active{transform:scale(.95)}
+.nick-card .big-btn{width:100%}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:0 3px 14px rgba(30,45,70,.05)}
 .home-title{text-align:center;font-size:30px;font-weight:900;color:var(--orange);margin:10px 0 2px}
 .home-sub{text-align:center;color:var(--muted);font-size:15px;margin-bottom:18px}
@@ -158,12 +170,32 @@ function glyphPath(n){return glyphsOf(n).map(g=>g.d).join(' ')}
 function AUDIO_FILE(n){return 'n'+n+'.mp3'}
 
 /* ===== 状态 ===== */
-let state={stars:0,boxes:0,learnDone:[],giftOpen:0};
+let state={stars:0,boxes:0,learnDone:[],giftOpen:0,nick:'',clientId:''};
 try{const s=JSON.parse(localStorage.getItem('kgNumState')||'null');if(s)state=Object.assign(state,s);}catch(e){}
 if(!Array.isArray(state.learnDone))state.learnDone=(state.traceDone||state.recDone||[]).slice();
+if(!state.clientId){try{state.clientId=(crypto.randomUUID?crypto.randomUUID():('c'+Date.now()+Math.random().toString(36).slice(2)))}catch(e){state.clientId='c'+Date.now()}}
 function save(){try{localStorage.setItem('kgNumState',JSON.stringify(state))}catch(e){}}
-function stars(n){state.stars+=n;const add=Math.floor(state.stars/5)-state.boxes;if(add>0)state.boxes+=add;save();renderStars();if(add>0)setTimeout(()=>toast('有新禮物！'),900);}
+function stars(n){state.stars+=n;const add=Math.floor(state.stars/5)-state.boxes;if(add>0)state.boxes+=add;save();renderStars();reportPlay();if(add>0)setTimeout(()=>toast('有新禮物！'),900);}
 function renderStars(){const el=document.getElementById('starBox');if(el)el.innerHTML=ico('star','#f39c2d',20)+'<span>'+state.stars+'</span>';}
+
+/* ===== 云端记录（匿名上报，仅 WorkBuddy 域名生效；GitHub 版自动跳过）=====
+   孩子无需注册，昵称自填；clientId 为本地随机码，不含任何个人信息。 */
+const CLOUD_ALLOWED=/app\.workbuddy\.host$/i.test(location.hostname);
+const CLOUD_CFG=Object.freeze({"resourceId": "wbcs_d37Xarsvsy0TfKAvxr1cqe", "endpoint": "https://keegee-number-land.app.workbuddy.host", "oauthRelayBaseUrl": "https://www.workbuddy.cn/v2/as/genie-baas/oauth", "publishableKey": "wbpk_BUmKnJ4P1Hut75wuL2i3th_aS4MmIGtUkQpQJykoz0gRZDsHmJY3p30"});
+let cloudClient=null,cloudTried=false;
+function initCloud(){
+  if(!CLOUD_ALLOWED||cloudTried)return;cloudTried=true;
+  try{
+    if(!window.WorkBuddyCloud||!window.WorkBuddyCloud.createWorkBuddyCloud)return;
+    cloudClient=window.WorkBuddyCloud.createWorkBuddyCloud(CLOUD_CFG);
+  }catch(e){cloudClient=null}
+}
+function reportPlay(){
+  if(!CLOUD_ALLOWED||!cloudClient||!state.nick)return;
+  try{
+    cloudClient.database.rpc('report_play',{p_client:state.clientId,p_nick:state.nick,p_stars:state.stars,p_boxes:state.boxes,p_learned:state.learnDone.join(',')}).catch(function(){});
+  }catch(e){}
+}
 
 /* ===== 图标 ===== */
 function ico(kind,color,size){
@@ -264,6 +296,35 @@ function encourage(msg){
 let toastT=null;
 function toast(msg){let t=document.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}t.textContent=msg;clearTimeout(toastT);toastT=setTimeout(function(){t.remove()},1800)}
 
+/* ===== 昵称身份：孩子自己选个名，无注册、无个人信息 ===== */
+const NICK_CHIPS=['軒軒','樂樂','妍妍','仔仔','Anna','Ethan'];
+function escNick(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function nickMaskHtml(){
+  const chips=NICK_CHIPS.map(function(x){return '<button class="nick-chip" onclick="fillNick(\''+x+'\')">'+x+'</button>'}).join('');
+  return '<div class="nick-mask" id="nickMask"><div class="nick-card">'+
+    '<div class="nk-face">'+ico('sun','#ffcf4a',52)+'</div>'+
+    '<h2>你叫咩名呀？</h2>'+
+    '<p>揀一個，或者自己寫</p>'+
+    '<div class="nick-chips">'+chips+'</div>'+
+    '<input class="nick-input" id="nickInput" maxlength="12" placeholder="你自己嘅名" value="'+escNick(state.nick)+'">'+
+    '<div class="row"><button class="big-btn" onclick="confirmNick()">開始玩</button></div>'+
+    '</div></div>';
+}
+function fillNick(x){const el=document.getElementById('nickInput');if(el){el.value=x;try{sfx('tap')}catch(e){}}}
+function showNickPicker(){
+  let m=document.getElementById('nickMask');
+  if(!m){document.body.insertAdjacentHTML('beforeend',nickMaskHtml());m=document.getElementById('nickMask')}
+  if(m)m.style.display='flex';
+}
+function confirmNick(){
+  const el=document.getElementById('nickInput');
+  let v=(el&&el.value||'').trim().slice(0,12);
+  if(!v)v='小朋友';
+  state.nick=v;save();
+  const m=document.getElementById('nickMask');if(m)m.remove();
+  initCloud();reportPlay();go('home');
+}
+
 /* ===== 页面 ===== */
 let screen='home',learnIdx=0,learnPhase='listen',quizAns=0,quizOpts=[],traceLock=false,quizGroup='small',fxSeq=0;
 function go(s){stopVoice();clearFx();screen=s;const app=document.getElementById('app');
@@ -275,7 +336,8 @@ function go(s){stopVoice();clearFx();screen=s;const app=document.getElementById(
 }
 function homeHtml(){
   const b=(cls,icon,title,sub,fn)=>'<button class="mbtn '+cls+'" onclick="'+fn+'"><span class="bub">'+ico(icon)+'</span><span class="tx"><b>'+title+'</b><span>'+sub+'</span></span></button>';
-  return '<div class="home-title">數字樂園</div><div class="home-sub">先聽、再認、然後寫 · 0 到 20</div><div class="menu">'+
+  const who=state.nick?'<div style="text-align:center;margin:-10px 0 12px"><button class="small-btn" onclick="showNickPicker()">'+ico('sun','#ffcf4a',18)+' '+escNick(state.nick)+'</button></div>':'';
+  return '<div class="home-title">數字樂園</div><div class="home-sub">先聽、再認、然後寫 · 0 到 20</div>'+who+'<div class="menu">'+
     b('c1','apple','認字寫字','先聽讀音，再寫一次',"go('learn')")+
     b('c2','ear','聽聲揀數字','聽讀音，揀號碼',"go('quiz')")+
     b('c3','gift','我的禮物',''+state.boxes+' 份禮物等住你',"go('gift')")+
@@ -502,6 +564,8 @@ function finishTrace(){
 
 /* ===== 启动 ===== */
 renderStars();go('home');
+initCloud();
+if(!state.nick)showNickPicker();else reportPlay();
 </script>
 </body>
 </html>
