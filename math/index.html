@@ -205,6 +205,15 @@ body{
 .opt.locked{pointer-events:none;opacity:.55}
 .opt.reveal{border-color:var(--green)!important;background:#e9f8ec!important;box-shadow:0 5px 0 #bfe3c6!important;animation:glow .6s 2}
 @keyframes glow{50%{box-shadow:0 0 20px #3fa64a}}
+/* 答错引导：用图形指向正确答案，孩子必须点对才过关；绝不用文字或手势 */
+.opt.guide-hint{border-color:#3fa64a!important;background:#eaffef!important;box-shadow:0 0 0 5px rgba(63,166,74,.35),0 8px 20px rgba(63,166,74,.35)!important;animation:guideBounce .8s ease-in-out infinite;position:relative;z-index:3}
+@keyframes guideBounce{0%,100%{transform:translateY(0) scale(1.03)}50%{transform:translateY(-9px) scale(1.08)}}
+.opt.wrongpick{opacity:.42;filter:grayscale(.6)}
+.opt.nudge,.cell.nudge,.ztap.nudge,.tdot.nudge{animation:nudgeX .35s}
+@keyframes nudgeX{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.guide-arrow{position:fixed;width:52px;height:52px;z-index:70;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.28));animation:guideArrow .7s ease-in-out infinite}
+.guide-arrow svg{width:100%;height:100%;display:block}
+@keyframes guideArrow{0%,100%{transform:translateY(0)}50%{transform:translateY(11px)}}
 .combo.hot{animation:comboPop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes comboPop{0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
 .newrec{display:inline-block;background:linear-gradient(135deg,#f2b32e,#f5822a);color:#fff;border-radius:999px;
@@ -434,6 +443,7 @@ body.babymode .scene{background:radial-gradient(circle at 50% 30%,#fff0f7,#fff)}
 <div class="wrap">
   <!-- TOP BAR -->
   <div class="top">
+    <button class="iconbtn" id="homeBtn" title="回首頁 Home" aria-label="Home" onclick="goHome()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg></button>
     <div class="logo"><div class="m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg></div><span data-i18n="app">啟展數學樂園</span></div>
     <div class="spacer"></div>
     <div class="stat" id="starStat"><svg viewBox="0 0 24 24"><polygon points="12,2 15,9 22,9.5 16.5,14.5 18,22 12,18 6,22 7.5,14.5 2,9.5 9,9" fill="currentColor"/></svg><span id="starNum">0</span></div>
@@ -570,7 +580,7 @@ body.babymode .scene{background:radial-gradient(circle at 50% 30%,#fff0f7,#fff)}
 </div>
 
 <!-- feedback -->
-<div class="fb" id="fb"><div class="fbbox"><div id="fbIcon"></div><div class="msg" id="fbMsg"></div><div class="sub" id="fbSub"></div><div class="fbacts" id="fbActs"><button class="btn orange" id="fbRetry" onclick="retrySame()" data-i18n="fbRetry">再試一次</button><button class="btn" id="fbNext" onclick="fbGoNext()" data-i18n="fbNext">下一題</button></div></div></div>
+<div class="fb" id="fb"><div class="fbbox"><div id="fbIcon"></div><div class="msg" id="fbMsg"></div><div class="sub" id="fbSub"></div></div></div>
 <!-- reward overlays -->
 <div class="giftlayer" id="giftLayer">
   <div class="giftbox" id="giftBox"></div>
@@ -1359,6 +1369,8 @@ applyLang();
 /* =========================================================
    NAVIGATION
    ========================================================= */
+function goHome(){stopVoice();clearInterval(timer);document.querySelectorAll('.enc-layer').forEach(n=>n.remove());
+  let sc=SHARECODE?('?sharecode='+encodeURIComponent(SHARECODE)):'';location.href='../index.html'+sc;}
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');}
 function showHome(){document.getElementById('starNum').textContent=totalStars();show('home');wbReportPlay();}
 let curBook=null,curLevel=0;
@@ -1376,6 +1388,14 @@ function quitPlay(){stopVoice();clearInterval(timer);
    PLAY ENGINE
    ========================================================= */
 let qs=[],qi=0,correctCount=0,combo=0,answered=false,mazeStep=0,score=0,timer=null,timeLeft=0,timeTotal=0;
+let guided=false;          // 答错后的「图形引导重做」状态：只接受正确答案，点对才过关
+function clearGuide(){document.querySelectorAll('.guide-arrow').forEach(n=>n.remove());}
+function nudge(el){if(!el||!el.classList)return;el.classList.remove('nudge');void el.offsetWidth;el.classList.add('nudge');setTimeout(()=>el.classList.remove('nudge'),380);}
+function pointArrow(el){clearGuide();if(!el||!el.getBoundingClientRect)return;
+  let r=el.getBoundingClientRect();let d=document.createElement('div');d.className='guide-arrow';
+  d.style.left=(r.left+r.width/2-26)+'px';d.style.top=(r.top-58)+'px';
+  d.innerHTML='<svg viewBox="0 0 52 52"><path d="M26 3L26 34" stroke="#2f9e4f" stroke-width="9" stroke-linecap="round"/><path d="M12 25L26 42 40 25" fill="none" stroke="#2f9e4f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  document.body.appendChild(d);}
 let challengeMode=false,challengeDead=false,streak=0,bestStreak=0;
 var babyMode=false,battleMode=false,battlePlayers=[],battleTurn=0,battleRound=0,battleBook='A',battleCount=2;
 try{bestStreak=parseInt(localStorage.getItem('k2best')||'0')||0;}catch(e){}
@@ -1433,7 +1453,7 @@ function endChallenge(){clearInterval(timer);challengeDead=false;
   document.getElementById('rRec').innerHTML=isRec?`<div class="newrec">${t('rNewRec')}</div>`:'';
   document.getElementById('rNext').style.display='none';
   show('result');sfx('win');confetti();speak(LANG==='en'?('You got '+streak+' in a row!'):('連續答對'+streak+'題'));}
-function renderQ(){answered=false;mazeStep=0;clearInterval(timer);let q=qs[qi];cur=q;
+function renderQ(){answered=false;guided=false;mazeStep=0;clearInterval(timer);clearGuide();let q=qs[qi];cur=q;
   document.getElementById('qtag').textContent=lt(q,'tag');
   // 显示文字与朗读内容完全一致：直接显示 speak 文本（录音也按此文本匹配）
   document.getElementById('qtitle').textContent=lt(q,'speak')||lt(q,'title');
@@ -1468,24 +1488,33 @@ function answerText(q){if(q.mode==='maze')return LANG==='en'?(q.maze.asc?'1 to 1
   if(q.mode==='tapzone')return LANG==='en'?'the object in the yellow box':'黃色框入面嘅物件';
   if(q.mode==='tapdiff')return LANG==='en'?'the one with a different colour':'顏色不同的那個';
   let o=q.options[q.answer];return o?((LANG==='en'&&o.labelEn)||o.label||o.t||(LANG==='en'?'this one':'這個')):'?';}
-function lockWrong(q,timeout){if(answered)return;answered=true;clearInterval(timer);
-  if(challengeMode)challengeDead=true;
-  combo=0;updateCombo();sfx(timeout?'time':'no');
+function lockWrong(q,timeout){if(answered||guided)return;clearInterval(timer);
+  // 答错不判死、不跳题：进入图形引导，孩子必须点对正确答案才能过关
+  guided=true;combo=0;updateCombo();sfx(timeout?'time':'no');
+  let target=null;
   if(q.mode==='maze'){
+    mazeStep=0;
+    let first=q.maze.path[0];
     document.querySelectorAll('#scene .cell').forEach(c=>{
-      if(q.maze.path.some(p=>+c.dataset.r===p[0]&&+c.dataset.c===p[1])){
-        c.setAttribute('stroke','#3fa64a');c.setAttribute('stroke-width','4');}});
+      c.classList.remove('hit');c.classList.add('wrongpick');
+      if(+c.dataset.r===first[0]&&+c.dataset.c===first[1])target=c;});
+    if(target){target.classList.remove('wrongpick');target.classList.add('guide-hint');target.classList.add('hit');}
   }else if(q.mode==='tapzone'){
     document.querySelectorAll('#scene .ztap').forEach(it=>{
-      if(+it.dataset.zone===q.targetZone)it.style.filter='drop-shadow(0 0 9px #3fa64a)';
+      if(+it.dataset.zone===q.targetZone){target=it;it.classList.add('guide-hint');}
       else it.style.opacity='.3';});
   }else if(q.mode==='tapdiff'){
     document.querySelectorAll('#scene .tdot').forEach(it=>{
-      if(+it.dataset.i===q.answer)it.style.filter='drop-shadow(0 0 9px #3fa64a)';});
+      if(+it.dataset.i===q.answer){target=it;it.classList.add('guide-hint');}});
   }else{
     document.querySelectorAll('#opts .opt').forEach((b,i)=>{
-      b.classList.add('locked');if(i===q.answer)b.classList.add('reveal');});}
-  showFb(false,q,timeout);}
+      if(i===q.answer){b.classList.add('guide-hint');target=b;}
+      else b.classList.add('wrongpick');});}
+  pointArrow(target);
+  encourage();                       // 温和的「再想想」动画，和做对的撒花完全不同
+  fbs('wrong');                      // 语音引导再试一次（不用文字读答案）
+  setTimeout(()=>{if(guided)pointArrow(target);},700);
+}
 function dotsFor(n){if(!Number.isFinite(n)||n<1||n>16)return '';let per=5,rows=Math.ceil(n/per),s='';
   for(let i=0;i<n;i++){let row=Math.floor(i/per),col=i%per;s+=`<circle cx="${7+col*11}" cy="${7+row*11}" r="3.6" fill="#009999"/>`;}
   return `<svg viewBox="0 0 56 ${rows*11+5}" style="width:56px;height:auto;display:block;margin-top:3px">${s}</svg>`;}
@@ -1499,6 +1528,11 @@ function updateCombo(){let el=document.getElementById('combo');
     el.classList.remove('hot');void el.offsetWidth;el.classList.add('hot');}
   else{el.classList.add('hide');el.classList.remove('hot');}}
 function choose(i,btn,q){if(answered)return;sfx('tap');
+  if(guided){                       // 引导重做：点对才算过关，点错只是轻晃提示
+    if(i===q.answer){guided=false;clearGuide();btn.classList.remove('wrongpick');awardCorrect(btn,q);}
+    else nudge(btn);
+    return;
+  }
   if(i===q.answer)awardCorrect(btn,q);
   else lockWrong(q,false);}
 const ENC_FACES=['bear','dino','sun','cloud'];   // 只保留温和动物/自然形象，绝不含手势（勿让孩子误解为竖中指）
@@ -1536,35 +1570,16 @@ function encourage(){
   document.body.appendChild(layer);
   setTimeout(()=>layer.remove(),2200);
 }
-function showFb(ok,q,timeout){let fb=document.getElementById('fb');
-  document.getElementById('fbIcon').innerHTML=ok?`<svg viewBox="0 0 24 24" fill="none" stroke="#3fa64a" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="10" fill="#e9f8ec"/><path d="M7 12l3 3 7-7"/></svg>`:`<svg viewBox="0 0 24 24" fill="none" stroke="#d15b4a" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="10" fill="#fdecea"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>`;
-  document.getElementById('fbMsg').textContent=ok?t('fbOk'):(timeout?t('fbTimeout'):t('fbWrong'));
-  document.getElementById('fbMsg').style.color=ok?'#3fa64a':'#c94a3a';
-  document.getElementById('fbSub').innerHTML=ok?(combo>=3?t('comboTip',{n:combo}):(lt(q,'tip')||'')):('<div class="fb-answer">'+(LANG==='en'?'Correct answer: ':'正確答案：')+answerText(q)+'</div>'+(lt(q,'tip')?'<div class="fb-tip">'+lt(q,'tip')+'</div>':''));
-  fb.classList.toggle('cheer',ok);
-  fb.classList.toggle('wrongfb',!ok);
-  fb.classList.add('on');
-  if(ok){
-    if(!giftBusy)fbs(combo>=5?'combo5':combo>=3?'combo3':'ok');
-    // 答对：庆祝后进入下一题
-    setTimeout(()=>{fb.classList.remove('on','cheer');
-      if(giftBusy){pendingNext=true;}else next();},1500);
-  }else{
-    // 答错：明确告诉正确答案、停留、让小朋友再做一次，绝不快速跳过
-    encourage();
-    fbs(timeout?'timeout':'wrong');
-    setTimeout(()=>{if(fb.classList.contains('on'))speak(answerSpeech(q));},1250);
-  }
-}
-function retrySame(){ // 答错后再做一次同一题（重新计时、重新读题）
-  let fb=document.getElementById('fb');if(fb)fb.classList.remove('on','wrongfb','cheer');
-  document.querySelectorAll('.enc-layer').forEach(n=>n.remove());
-  challengeDead=false;                 // 挑战模式重做后允许继续，真正让孩子学会
-  stopVoice();renderQ();
-}
-function fbGoNext(){ // 小朋友看完正确答案后自行决定继续
-  let fb=document.getElementById('fb');if(fb)fb.classList.remove('on','wrongfb','cheer');
-  stopVoice();next();
+function showFb(q){ // 只在做对时调用：绿勾 + 撒花庆祝，随后进入下一题
+  let fb=document.getElementById('fb');
+  document.getElementById('fbIcon').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="#3fa64a" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="10" fill="#e9f8ec"/><path d="M7 12l3 3 7-7"/></svg>`;
+  document.getElementById('fbMsg').textContent=t('fbOk');
+  document.getElementById('fbMsg').style.color='#3fa64a';
+  document.getElementById('fbSub').innerHTML=combo>=3?t('comboTip',{n:combo}):(lt(q,'tip')||'');
+  fb.classList.remove('wrongfb');fb.classList.add('cheer','on');
+  if(!giftBusy)fbs(combo>=5?'combo5':combo>=3?'combo3':'ok');
+  setTimeout(()=>{fb.classList.remove('on','cheer');
+    if(giftBusy){pendingNext=true;}else next();},1500);
 }
 function next(){if(challengeMode){
     if(challengeDead){endChallenge();return;}
@@ -1743,7 +1758,7 @@ function babyCelebrate(){
   document.body.appendChild(layer);
   let wrap=document.querySelector('.wrap');if(wrap){wrap.classList.remove('screen-shake');void wrap.offsetWidth;wrap.classList.add('screen-shake');setTimeout(()=>wrap.classList.remove('screen-shake'),450);}
   setTimeout(()=>layer.remove(),2600);}
-function awardCorrect(el,q){answered=true;clearInterval(timer);correctCount++;combo++;
+function awardCorrect(el,q){answered=true;guided=false;clearInterval(timer);clearGuide();correctCount++;combo++;
   let gain=10+(combo-1)*5;score+=gain;
   if(battleMode){battlePlayers[battleTurn].score=score;battlePlayers[battleTurn].correct++;}
   if(el&&el.classList)el.classList.add('right');
@@ -1753,19 +1768,30 @@ function awardCorrect(el,q){answered=true;clearInterval(timer);correctCount++;co
   countCorrect();                       // accumulate toward trophy milestones
   let trophy=checkTrophy();             // trophy takes priority over gift to avoid overlap
   if(!trophy)maybeGift();               // variable-ratio surprise gift
-  showFb(true,q);}
+  showFb(q);}
 function bindMaze(q){let m=q.maze,path=m.path,grid=document.getElementById('scene');
   let cells=grid.querySelectorAll('.cell');
   cells.forEach(c=>c.onclick=()=>{if(answered)return;let r=+c.dataset.r,cc=+c.dataset.c,target=path[mazeStep];
-    if(r===target[0]&&cc===target[1]){c.classList.add('hit');sfx('tap');mazeStep++;
+    let ok=(r===target[0]&&cc===target[1]);
+    if(guided){                       // 引导：只接受正确的下一格，点错轻晃
+      if(ok){c.classList.remove('wrongpick','guide-hint');c.classList.add('hit');sfx('tap');mazeStep++;
+        if(mazeStep>=path.length){guided=false;clearGuide();awardCorrect(c,q);}
+        else{let nt=path[mazeStep];let nc=[...cells].find(x=>+x.dataset.r===nt[0]&&+x.dataset.c===nt[1]);
+          if(nc){nc.classList.add('guide-hint');nc.classList.add('hit');pointArrow(nc);}}}
+      else nudge(c);
+      return;
+    }
+    if(ok){c.classList.add('hit');sfx('tap');mazeStep++;
       if(mazeStep>=path.length)awardCorrect(c,q);}
     else lockWrong(q,false);});}
 function bindTapZone(q){let grid=document.getElementById('scene'),items=grid.querySelectorAll('.ztap');
   items.forEach(it=>it.onclick=()=>{if(answered)return;sfx('tap');
+    if(guided){if(+it.dataset.zone===q.targetZone){guided=false;clearGuide();awardCorrect(it,q);}else nudge(it);return;}
     if(+it.dataset.zone===q.targetZone)awardCorrect(it,q);
     else lockWrong(q,false);});}
 function bindTapDiff(q){let items=document.querySelectorAll('#scene .tdot');
   items.forEach(it=>it.onclick=()=>{if(answered)return;sfx('tap');
+    if(guided){if(+it.dataset.i===q.answer){guided=false;clearGuide();awardCorrect(it,q);}else nudge(it);return;}
     if(+it.dataset.i===q.answer)awardCorrect(it,q);else lockWrong(q,false);});}
 function endLevel(){stopVoice();clearInterval(timer);
   let st=correctCount>=5?3:correctCount>=4?2:correctCount>=3?1:0;

@@ -17,6 +17,10 @@ html,body{margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font-family:'Microsoft JhengHei','PingFang TC','Noto Sans TC',Arial,sans-serif;min-height:100vh;touch-action:manipulation}
 .wrap{max-width:520px;margin:0 auto;padding:14px 14px 26px}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 14px}
+.hdr-l{display:flex;align-items:center;gap:10px;min-width:0}
+.homebtn{width:42px;height:42px;flex:0 0 auto;border-radius:13px;border:2px solid var(--border);background:#fff;color:#009999;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.05);transition:.15s}
+.homebtn:active{transform:scale(.92)}
+.homebtn svg{width:23px;height:23px}
 .brand{font-size:22px;font-weight:900;letter-spacing:.5px;color:var(--ink)}
 .brand small{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:1px}
 .starbox{display:flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:16px;font-weight:900;color:var(--orange);box-shadow:0 2px 8px rgba(0,0,0,.04)}
@@ -119,7 +123,7 @@ footer{text-align:center;color:#9aa4b2;font-size:12px;margin-top:22px;padding-to
 <body>
 <div class="wrap">
   <header>
-    <div class="brand">啟展數字樂園<small>KEEGEE NUMBER LAND</small></div>
+    <div class="hdr-l"><button class="homebtn" onclick="goHome()" aria-label="主頁 Home" title="回主頁 Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg></button><div class="brand">啟展數字樂園<small>KEEGEE NUMBER LAND</small></div></div>
     <div class="starbox" onclick="go('gift')" id="starBox"></div>
   </header>
   <main id="app"></main>
@@ -327,6 +331,8 @@ function confirmNick(){
 
 /* ===== 页面 ===== */
 let screen='home',learnIdx=0,learnPhase='listen',quizAns=0,quizOpts=[],traceLock=false,quizGroup='small',fxSeq=0;
+function goHome(){stopVoice();clearFx();
+  location.href='../index.html'+(SHARECODE?('?sharecode='+encodeURIComponent(SHARECODE)):'');}
 function go(s){stopVoice();clearFx();screen=s;const app=document.getElementById('app');
   if(s==='home')app.innerHTML=homeHtml();
   else if(s==='learn'){learnPhase='listen';app.innerHTML=learnHtml();sayDigit(ORDER[learnIdx])}
