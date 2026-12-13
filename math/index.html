@@ -133,6 +133,14 @@ body{
 .fbbox svg{width:72px;height:72px}
 .fbbox .msg{font-size:24px;font-weight:800;margin-top:8px}
 .fbbox .sub{color:var(--muted);font-size:14px;margin-top:4px}
+.fbbox .fb-answer{color:#2f9e4f;font-size:19px;font-weight:900;margin-top:8px}
+.fbbox .fb-tip{color:var(--muted);font-size:14px;margin-top:6px}
+.fbbox .fbacts{display:none;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.fbbox .fbacts .btn{font-size:17px;padding:12px 24px}
+.fb.wrongfb .fbacts{display:flex}
+/* wrong feedback: calm, distinct from celebration — no confetti/celebration colors */
+.fb.wrongfb{background:rgba(120,86,40,.16);align-items:start;padding-top:12vh}
+.fb.wrongfb .fbbox{box-shadow:0 16px 40px rgba(120,86,40,.28)}
 .fb.cheer{background:transparent;backdrop-filter:none;pointer-events:none;align-items:start;padding-top:78px}
 .fb.cheer .fbbox{padding:12px 24px;border-radius:999px;box-shadow:0 8px 24px rgba(242,179,46,.35);animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
 .fb.cheer .fbbox svg{width:36px;height:36px;display:inline-block;vertical-align:middle;margin-right:8px}
@@ -355,6 +363,11 @@ body.babymode .scene{background:radial-gradient(circle at 50% 30%,#fff0f7,#fff)}
 .enc-mascot svg{width:100%;height:100%;display:block;filter:drop-shadow(0 8px 14px rgba(180,110,30,.28))}
 @keyframes encIn{0%{transform:translateX(-50%) scale(.2) rotate(-22deg);opacity:0}60%{transform:translateX(-50%) scale(1.2) rotate(8deg);opacity:1}100%{transform:translateX(-50%) scale(1) rotate(0)}}
 @keyframes encIdle{from{transform:translateX(-50%) translateY(0) rotate(-5deg)}to{transform:translateX(-50%) translateY(-11px) rotate(5deg)}}
+/* 做错：温和的左右摇头，明显的「再想想」，与做对的弹跳庆祝截然不同 */
+.enc-wrong .enc-mascot{animation:encIn .5s ease-out,encShake 1.1s .5s ease-in-out infinite}
+@keyframes encShake{0%,100%{transform:translateX(-50%) rotate(0)}25%{transform:translateX(-50%) rotate(-9deg)}75%{transform:translateX(-50%) rotate(9deg)}}
+.enc-wrong .enc-mascot svg{filter:grayscale(.35) drop-shadow(0 6px 10px rgba(120,86,40,.22))}
+.enc-wrong .enc-word{color:#c9662f;-webkit-text-stroke:1.5px #fff;text-shadow:0 3px 10px rgba(201,102,47,.3)}
 .enc-word{position:fixed;left:50%;top:19%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(26px,6.5vw,44px);
   font-weight:900;color:#e07a12;-webkit-text-stroke:2px #fff;text-shadow:0 5px 14px rgba(224,122,18,.35);animation:encWord 1.9s ease-out forwards}
 @keyframes encWord{0%{transform:translateX(-50%) scale(.3);opacity:0}24%{transform:translateX(-50%) scale(1.15);opacity:1}72%{opacity:1}100%{transform:translateX(-50%) scale(1);opacity:0}}
@@ -557,7 +570,7 @@ body.babymode .scene{background:radial-gradient(circle at 50% 30%,#fff0f7,#fff)}
 </div>
 
 <!-- feedback -->
-<div class="fb" id="fb"><div class="fbbox"><div id="fbIcon"></div><div class="msg" id="fbMsg"></div><div class="sub" id="fbSub"></div></div></div>
+<div class="fb" id="fb"><div class="fbbox"><div id="fbIcon"></div><div class="msg" id="fbMsg"></div><div class="sub" id="fbSub"></div><div class="fbacts" id="fbActs"><button class="btn orange" id="fbRetry" onclick="retrySame()" data-i18n="fbRetry">再試一次</button><button class="btn" id="fbNext" onclick="fbGoNext()" data-i18n="fbNext">下一題</button></div></div></div>
 <!-- reward overlays -->
 <div class="giftlayer" id="giftLayer">
   <div class="giftbox" id="giftBox"></div>
@@ -599,7 +612,7 @@ const I18N={
   hint:'小提示：極限挑戰答錯即結束，最適合破紀錄；練習模式建議家長陪著一起玩。',
   back:'← 返回',combo:'連擊 x{n}',qno:'第',qof:'/ {n} 題',score:'得分',
   mazeTip:'用手指依順序按格子',tapzoneTip:'點黃色框入面嘅嘢',tapdiffTip:'點一下顏色不同嗰個',
-  fbOk:'答對了！',fbTimeout:'時間到！',fbWrong:'答錯了',comboTip:'連擊 {n}！好厲害',ansPrefix:'正確答案：',
+  fbOk:'答對了！',fbTimeout:'時間到！',fbWrong:'答錯了，再想想',comboTip:'連擊 {n}！好厲害',ansPrefix:'正確答案：',fbRetry:'再做一次',fbNext:'下一題',
   rAgain:'再玩一次',rNext:'下一關',rBack:'回到關卡',
   rKing:'數學之王！',rGreat:'太棒了！',rGood:'做得好！',rTry:'再接再厲！',
   rScore:'答對 {a} / {b} 題 · 得分 {c}',rNewRec:'新紀錄！',
@@ -640,7 +653,7 @@ const I18N={
   hint:'Tip: in the speed round one wrong answer ends the game. Practice mode is best with a parent.',
   back:'← Back',combo:'Streak x{n}',qno:'Q',qof:'of {n}',score:'Score',
   mazeTip:'Tap the squares in order',tapzoneTip:'Tap what is in the yellow box',tapdiffTip:'Tap the one with a different colour',
-  fbOk:'Correct!',fbTimeout:"Time's up!",fbWrong:'Not quite',comboTip:'Streak {n}! Great!',ansPrefix:'Answer: ',
+  fbOk:'Correct!',fbTimeout:"Time's up!",fbWrong:'Not quite — try again',comboTip:'Streak {n}! Great!',ansPrefix:'Answer: ',fbRetry:'Try again',fbNext:'Next question',
   rAgain:'Play again',rNext:'Next level',rBack:'Back to levels',
   rKing:'Maths King!',rGreat:'Great job!',rGood:'Well done!',rTry:'Try again!',
   rScore:'{a} / {b} correct · Score {c}',rNewRec:'New record!',
@@ -1199,11 +1212,11 @@ function wbNickHtml(){
   var chips=WB_CHIPS.map(function(x){return '<button class="wb-nick-chip" onclick="wbFillNick(\''+x+'\')">'+x+'</button>'}).join('');
   return '<div class="wb-player-mask" id="wbPlayerMask"><div class="wb-player-card">'+
     '<div class="nk-face">\u2600\uFE0F</div>'+
-    '<h2>'+(LANG==='en'?'What is your name?':'\u4f60\u53eb\u54bb\u540d\u5447\uff1f')+'</h2>'+
-    '<p>'+(LANG==='en'?'Pick a name, or type your own':'\u64b0\u4e00\u500b\uff0c\u6216\u8005\u81ea\u5df1\u5beb')+'</p>'+
+    '<h2>'+(LANG==='en'?'What is your name?':'你叫甚麼名字？')+'</h2>'+
+    '<p>'+(LANG==='en'?'Pick a name, or type your own':'選一個，或者自己輸入')+'</p>'+
     '<div class="wb-nick-chips">'+chips+'</div>'+
-    '<input class="wb-nick-input" id="wbNickInput" maxlength="12" placeholder="'+(LANG==='en'?'Your name':'\u4f60\u81ea\u5df1\u7684\u540d')+'" value="'+wbEsc(WBP.nick)+'">'+
-    '<div style="margin-top:12px"><button class="wb-player-btn" onclick="wbConfirmNick()">'+(LANG==='en'?'Lets play':'\u958b\u59cb\u73a9')+'</button></div>'+
+    '<input class="wb-nick-input" id="wbNickInput" maxlength="12" placeholder="'+(LANG==='en'?'Your name':'你的名字')+'" value="'+wbEsc(WBP.nick)+'">'+
+    '<div style="margin-top:12px"><button class="wb-player-btn" onclick="wbConfirmNick()">'+(LANG==='en'?'Lets play':'開始玩')+'</button></div>'+
     '</div></div>';
 }
 function wbFillNick(x){var el=document.getElementById('wbNickInput');if(el){el.value=x;try{sfx('tap')}catch(e){}}}
@@ -1422,7 +1435,8 @@ function endChallenge(){clearInterval(timer);challengeDead=false;
   show('result');sfx('win');confetti();speak(LANG==='en'?('You got '+streak+' in a row!'):('連續答對'+streak+'題'));}
 function renderQ(){answered=false;mazeStep=0;clearInterval(timer);let q=qs[qi];cur=q;
   document.getElementById('qtag').textContent=lt(q,'tag');
-  document.getElementById('qtitle').textContent=lt(q,'title');
+  // 显示文字与朗读内容完全一致：直接显示 speak 文本（录音也按此文本匹配）
+  document.getElementById('qtitle').textContent=lt(q,'speak')||lt(q,'title');
   document.getElementById('scene').innerHTML=q.scene;
   document.getElementById('tip').className='tip';
   document.getElementById('qno').textContent=battleMode?(battleRound+1):(qi+1);
@@ -1487,7 +1501,7 @@ function updateCombo(){let el=document.getElementById('combo');
 function choose(i,btn,q){if(answered)return;sfx('tap');
   if(i===q.answer)awardCorrect(btn,q);
   else lockWrong(q,false);}
-const ENC_FACES=['sun','bear','star','dino','thumb','cloud'];
+const ENC_FACES=['bear','dino','sun','cloud'];   // 只保留温和动物/自然形象，绝不含手势（勿让孩子误解为竖中指）
 let encSeq=0;
 function encSvg(kind){
   const ink='#7a4a12',smile=(cx,cy)=>`<circle cx="${cx-5}" cy="${cy}" r="2.1" fill="${ink}"/><circle cx="${cx+5}" cy="${cy}" r="2.1" fill="${ink}"/><path d="M${cx-6} ${cy+6}q6 6 12 0" stroke="${ink}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
@@ -1507,39 +1521,51 @@ function encSvg(kind){
       <path d="M30 50q-8-8-12-2 6 4 12 2M52 32q-6-9-12-5 5 5 12 5" fill="#4fae60"/>
       <circle cx="62" cy="44" r="3" fill="#245c2e"/><circle cx="76" cy="44" r="3" fill="#245c2e"/><path d="M60 56q10 9 20 0" stroke="#245c2e" stroke-width="2.6" fill="none" stroke-linecap="round"/>
       <path d="M26 76v12M46 78v11M70 76v12" stroke="#3a8a4a" stroke-width="7" stroke-linecap="round"/></svg>`;}
-  if(kind==='thumb'){
-    return `<svg viewBox="0 0 100 100"><path d="M34 46h13V22q0-7 7-7t7 7v24h17q8 0 6 9l-7 28q-2 8-11 8H42q-6 0-9-5L16 62q-5-7 2-12l16-4Z" fill="#6fb6e8" stroke="#2f78b0" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M42 82H30q-5 0-5-5v-9" fill="none" stroke="#2f78b0" stroke-width="3"/></svg>`;}
   return `<svg viewBox="0 0 100 100"><path d="M8 78a42 42 0 0 1 84 0Z" fill="none" stroke="#e86a9c" stroke-width="8"/><path d="M20 78a30 30 0 0 1 60 0Z" fill="none" stroke="#f2b32e" stroke-width="8"/><path d="M32 78a18 18 0 0 1 36 0Z" fill="none" stroke="#6ec47a" stroke-width="8"/>
     <ellipse cx="18" cy="80" rx="15" ry="11" fill="#fff" stroke="#d8dee8" stroke-width="2"/>${smile(18,78)}
     <ellipse cx="82" cy="80" rx="15" ry="11" fill="#fff" stroke="#d8dee8" stroke-width="2"/>${smile(82,78)}</svg>`;
 }
 function encourage(){
+  // 做错时专用：温和的「再想想」，绝不使用撒花/星星/爱心等庆祝元素，
+  // 让小朋友一眼分得出「答錯」和「答對」是两种完全不同的画面。
   document.querySelectorAll('.enc-layer').forEach(n=>n.remove());
-  let layer=document.createElement('div');layer.className='enc-layer';
+  let layer=document.createElement('div');layer.className='enc-layer enc-wrong';
   let kind=ENC_FACES[encSeq++%ENC_FACES.length];
   let m=document.createElement('div');m.className='enc-mascot';m.innerHTML=encSvg(kind);layer.appendChild(m);
   let w=document.createElement('div');w.className='enc-word';w.textContent=t('try'+(1+(encSeq%6)));layer.appendChild(w);
-  for(let i=0;i<14;i++){
-    let s=document.createElement('div');s.className='enc-spark';
-    s.style.left=(5+Math.random()*90)+'%';s.style.top=(42+Math.random()*38)+'%';
-    s.style.animationDelay=(Math.random()*.55)+'s';
-    s.innerHTML=i%2?starSvg('#f2b32e'):cuteSvg('heart','#f28ab6');layer.appendChild(s);}
   document.body.appendChild(layer);
-  setTimeout(()=>layer.remove(),2400);
+  setTimeout(()=>layer.remove(),2200);
 }
 function showFb(ok,q,timeout){let fb=document.getElementById('fb');
-  document.getElementById('fbIcon').innerHTML=ok?`<svg viewBox="0 0 24 24" fill="none" stroke="#3fa64a" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="10" fill="#e9f8ec"/><path d="M7 12l3 3 7-7"/></svg>`:`<svg viewBox="0 0 24 24" fill="none" stroke="#e59a1e" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="10" fill="#fff3da"/><path d="M9 13a3.5 3.5 0 1 1 3.2 4.9M12 18l-3-3 3-3"/></svg>`;
+  document.getElementById('fbIcon').innerHTML=ok?`<svg viewBox="0 0 24 24" fill="none" stroke="#3fa64a" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="10" fill="#e9f8ec"/><path d="M7 12l3 3 7-7"/></svg>`:`<svg viewBox="0 0 24 24" fill="none" stroke="#d15b4a" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="10" fill="#fdecea"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>`;
   document.getElementById('fbMsg').textContent=ok?t('fbOk'):(timeout?t('fbTimeout'):t('fbWrong'));
-  document.getElementById('fbMsg').style.color=ok?'#3fa64a':'#d9881a';
-  document.getElementById('fbSub').textContent=ok?(combo>=3?t('comboTip',{n:combo}):(lt(q,'tip')||'')):(t('ansPrefix')+answerText(q)+(lt(q,'tip')?'　'+lt(q,'tip'):''));
+  document.getElementById('fbMsg').style.color=ok?'#3fa64a':'#c94a3a';
+  document.getElementById('fbSub').innerHTML=ok?(combo>=3?t('comboTip',{n:combo}):(lt(q,'tip')||'')):('<div class="fb-answer">'+(LANG==='en'?'Correct answer: ':'正確答案：')+answerText(q)+'</div>'+(lt(q,'tip')?'<div class="fb-tip">'+lt(q,'tip')+'</div>':''));
   fb.classList.toggle('cheer',ok);
+  fb.classList.toggle('wrongfb',!ok);
   fb.classList.add('on');
-  if(ok&&!giftBusy)fbs(combo>=5?'combo5':combo>=3?'combo3':'ok');
-  else if(!ok){encourage();fbs(timeout?'timeout':'wrong');setTimeout(()=>speak(answerSpeech(q)),1250);}
-  setTimeout(()=>{fb.classList.remove('on','cheer');
-    if(ok&&giftBusy){pendingNext=true;}
-    else next();},ok?1500:2700);}
+  if(ok){
+    if(!giftBusy)fbs(combo>=5?'combo5':combo>=3?'combo3':'ok');
+    // 答对：庆祝后进入下一题
+    setTimeout(()=>{fb.classList.remove('on','cheer');
+      if(giftBusy){pendingNext=true;}else next();},1500);
+  }else{
+    // 答错：明确告诉正确答案、停留、让小朋友再做一次，绝不快速跳过
+    encourage();
+    fbs(timeout?'timeout':'wrong');
+    setTimeout(()=>{if(fb.classList.contains('on'))speak(answerSpeech(q));},1250);
+  }
+}
+function retrySame(){ // 答错后再做一次同一题（重新计时、重新读题）
+  let fb=document.getElementById('fb');if(fb)fb.classList.remove('on','wrongfb','cheer');
+  document.querySelectorAll('.enc-layer').forEach(n=>n.remove());
+  challengeDead=false;                 // 挑战模式重做后允许继续，真正让孩子学会
+  stopVoice();renderQ();
+}
+function fbGoNext(){ // 小朋友看完正确答案后自行决定继续
+  let fb=document.getElementById('fb');if(fb)fb.classList.remove('on','wrongfb','cheer');
+  stopVoice();next();
+}
 function next(){if(challengeMode){
     if(challengeDead){endChallenge();return;}
     streak++;qi++;pushChallengeQ();renderQ();return;}

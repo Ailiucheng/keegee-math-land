@@ -303,10 +303,10 @@ function nickMaskHtml(){
   const chips=NICK_CHIPS.map(function(x){return '<button class="nick-chip" onclick="fillNick(\''+x+'\')">'+x+'</button>'}).join('');
   return '<div class="nick-mask" id="nickMask"><div class="nick-card">'+
     '<div class="nk-face">'+ico('sun','#ffcf4a',52)+'</div>'+
-    '<h2>你叫咩名呀？</h2>'+
-    '<p>揀一個，或者自己寫</p>'+
+    '<h2>你叫甚麼名字？</h2>'+
+    '<p>選一個，或者自己輸入</p>'+
     '<div class="nick-chips">'+chips+'</div>'+
-    '<input class="nick-input" id="nickInput" maxlength="12" placeholder="你自己嘅名" value="'+escNick(state.nick)+'">'+
+    '<input class="nick-input" id="nickInput" maxlength="12" placeholder="你的名字" value="'+escNick(state.nick)+'">'+
     '<div class="row"><button class="big-btn" onclick="confirmNick()">開始玩</button></div>'+
     '</div></div>';
 }
