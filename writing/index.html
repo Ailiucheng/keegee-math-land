@@ -156,7 +156,7 @@ const DIGITS={
  6:'M 68 30 C 48 22 28 48 28 84 C 28 112 48 122 62 114 C 76 106 76 86 62 84 C 50 82 32 90 28 86',
  7:'M 22 32 L 78 32 L 46 116',
  8:'M 50 70 C 30 60 28 28 50 28 C 72 28 70 60 50 70 C 30 80 26 114 50 114 C 74 114 70 80 50 70 Z',
- 9:'M 68 78 C 52 88 32 78 34 54 C 36 30 60 24 70 42 C 78 58 68 84 66 100 C 62 122 42 124 28 110'
+ 9:'M 68 78 C 52 88 32 78 34 54 C 36 30 60 24 70 42 C 78 58 66 90 64 114'
 };
 const START={0:[50,26],1:[50,26],2:[28,50],3:[28,40],4:[62,24],5:[74,30],6:[68,30],7:[22,32],8:[50,28],9:[68,78]};
 /* 两位数：把两个手写数字各缩到 46%，左右并排，共用同一套轮廓与箭头 */
@@ -193,7 +193,7 @@ function initCloud(){
 function reportPlay(){
   if(!CLOUD_ALLOWED||!cloudClient||!state.nick)return;
   try{
-    cloudClient.database.rpc('report_play',{p_client:state.clientId,p_nick:state.nick,p_stars:state.stars,p_boxes:state.boxes,p_learned:state.learnDone.join(',')}).catch(function(){});
+    cloudClient.database.rpc('report_play',{p_client:state.clientId,p_nick:state.nick,p_stars:state.stars,p_boxes:state.boxes,p_learned:state.learnDone.join(','),p_game:'writing'}).catch(function(){});
   }catch(e){}
 }
 
