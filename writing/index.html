@@ -87,6 +87,14 @@ footer{text-align:center;color:#9aa4b2;font-size:12px;margin-top:22px;padding-to
 .qopt:active{transform:scale(.94)}
 .qopt.right{background:#e9f8ec;border-color:var(--green);color:var(--green)}
 .qopt.wrong{background:#fff1f1;border-color:#f3b6b6;color:#d76a6a}
+.qopt.guide-hint{border-color:#3fa64a!important;background:#eaffef!important;color:var(--green)!important;box-shadow:0 0 0 5px rgba(63,166,74,.35),0 8px 20px rgba(63,166,74,.35)!important;animation:guideBounce .8s ease-in-out infinite;position:relative;z-index:3}
+@keyframes guideBounce{0%,100%{transform:translateY(0) scale(1.03)}50%{transform:translateY(-9px) scale(1.08)}}
+.qopt.wrongpick{opacity:.42;filter:grayscale(.6)}
+.qopt.nudge{animation:nudgeX .35s}
+@keyframes nudgeX{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.guide-arrow{position:fixed;width:52px;height:52px;z-index:70;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.28));animation:guideArrow .7s ease-in-out infinite}
+.guide-arrow svg{width:100%;height:100%;display:block}
+@keyframes guideArrow{0%,100%{transform:translateY(0)}50%{transform:translateY(11px)}}
 #pad{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:1;margin:0 auto;background:#fff;border:2px dashed #dbe3ec;border-radius:var(--radius);touch-action:none}
 .trace-wrap{position:relative}
 .trace-tip{text-align:center;font-size:15px;color:var(--muted);margin:4px 0 10px;font-weight:700}
@@ -246,7 +254,7 @@ function sfx(kind){
 }
 
 /* ===== 动画 ===== */
-function clearFx(){document.querySelectorAll('.cele-layer,.enc-layer').forEach(function(n){n.remove()})}
+function clearFx(){document.querySelectorAll('.cele-layer,.enc-layer,.guide-arrow').forEach(function(n){n.remove()})}
 function celebrate(word){
   clearFx();sfx('ok');
   const kinds=['confetti','rocket','rainbow','bubbles','fireworks'];
@@ -330,7 +338,7 @@ function confirmNick(){
 }
 
 /* ===== 页面 ===== */
-let screen='home',learnIdx=0,learnPhase='listen',quizAns=0,quizOpts=[],traceLock=false,quizGroup='small',fxSeq=0;
+let screen='home',learnIdx=0,learnPhase='listen',quizAns=0,quizOpts=[],traceLock=false,quizGroup='small',fxSeq=0,quizGuided=false;
 function goHome(){stopVoice();clearFx();
   location.href='../index.html'+(SHARECODE?('?sharecode='+encodeURIComponent(SHARECODE)):'');}
 function go(s){stopVoice();clearFx();screen=s;const app=document.getElementById('app');
@@ -393,6 +401,7 @@ function quizHtml(){
 }
 function setQuizGroup(g){quizGroup=g;go('quiz')}
 function newQuiz(){
+  quizGuided=false;clearGuide();
   const pool=QUIZ_POOLS[quizGroup]||QUIZ_POOLS.small;
   quizAns=pool[Math.floor(Math.random()*pool.length)];
   quizOpts=[quizAns];
@@ -407,11 +416,33 @@ function newQuiz(){
   sayDigit(quizAns);
 }
 function replayQuiz(){sayDigit(quizAns)}
+function clearGuide(){document.querySelectorAll('.guide-arrow').forEach(function(n){n.remove()})}
+function nudge(el){if(!el||!el.classList)return;el.classList.remove('nudge');void el.offsetWidth;el.classList.add('nudge');setTimeout(function(){el.classList.remove('nudge')},380)}
+function pointArrow(el){clearGuide();if(!el||!el.getBoundingClientRect)return;
+  var r=el.getBoundingClientRect(),d=document.createElement('div');d.className='guide-arrow';
+  d.style.left=(r.left+r.width/2-26)+'px';d.style.top=(r.top-58)+'px';
+  d.innerHTML='<svg viewBox="0 0 52 52"><path d="M26 3L26 34" stroke="#2f9e4f" stroke-width="9" stroke-linecap="round"/><path d="M12 25L26 42 40 25" fill="none" stroke="#2f9e4f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  document.body.appendChild(d)}
 function pickQuiz(i){
-  if(boxLocked)return;boxLocked=true;
+  if(boxLocked)return;
   const n=quizOpts[i],btn=document.getElementById('qo'+i);
+  if(quizGuided){                       // 引导重做：必须点对正确数字才过关，点错只轻晃
+    if(n===quizAns){quizGuided=false;clearGuide();boxLocked=true;btn.className='qopt right';sfx('ok');celebrate('好叻！');stars(1);setTimeout(function(){boxLocked=false;newQuiz()},2400)}
+    else nudge(btn);
+    return;
+  }
+  boxLocked=true;
   if(n===quizAns){btn.classList.add('right');sfx('ok');celebrate('好叻！');stars(1);setTimeout(function(){boxLocked=false;newQuiz()},2400)}
-  else{btn.classList.add('wrong');const j=quizOpts.indexOf(quizAns);document.getElementById('qo'+j).classList.add('right');encourage('再聽一次，你可以！');replayQuiz();setTimeout(function(){boxLocked=false;document.querySelectorAll('.qopt').forEach(function(b){b.className='qopt'});replayQuiz()},2100)}
+  else{                                 // 答错：进入引导，箭头指向+高亮正确答案，粤语报一次正确数字，孩子照着点
+    quizGuided=true;btn.classList.add('wrong');
+    const j=quizOpts.indexOf(quizAns),right=document.getElementById('qo'+j);
+    document.querySelectorAll('.qopt').forEach(function(b){if(b!==btn)b.classList.add('wrongpick')});
+    right.classList.remove('wrongpick');right.classList.add('guide-hint');
+    encourage('再聽一次，你可以！');
+    pointArrow(right);
+    setTimeout(function(){if(quizGuided)sayDigit(quizAns)},1000);  // 用粤语真人录音说出正确数字
+    setTimeout(function(){if(quizGuided)pointArrow(right)},2000);
+  }
 }
 let boxLocked=false;
 function giftHtml(){

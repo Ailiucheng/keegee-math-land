@@ -959,10 +959,11 @@ GEN.countMix=()=>{
   let per=6,g='';items.forEach((it,i)=>{let r=Math.floor(i/per),c=i%per;
     g+=icon(it.k,60+c*84,70+r*96,27,it.c);});
   let opts=numOpts(n,1,10,4),H=70+(Math.ceil(items.length/per)-1)*96+45;
-  return {tag:'數一數',title:`數一數，有幾多${NAME[ks[ti]]}？`,
-    speak:'數一數，畫面有兩種物品，只數同一種。',
-    en:{tag:'Count',title:`How many ${NAME_EN[ks[ti]]} are there?`,speak:'There are two kinds of things. Count only one kind.',tip:'Point to each matching picture once.'},
-    scene:svg(560,H,g),options:opts.map(v=>({t:String(v),v})),answer:opts.indexOf(n),tip:'只數同一種物品，另一種唔好數。'};};
+  let target=NAME[ks[ti]],other=NAME[ks[1-ti]];
+  return {tag:'數一數',title:`數一數，有幾多${target}？`,
+    speak:`數一數，有幾多${target}？一個一個慢慢數。`,
+    en:{tag:'Count',title:`How many ${NAME_EN[ks[ti]]} are there?`,speak:`Count the ${NAME_EN[ks[ti]]}. Do not count the ${NAME_EN[ks[1-ti]]}.`,tip:'Point to each matching picture once.'},
+    scene:svg(560,H,g),options:opts.map(v=>({t:String(v),v})),answer:opts.indexOf(n),tip:`只數${target}，${other}唔好數。`};};
 // 15c. two identical triangles join into a rectangle / square (original Book B)
 const JOIN_PIECES={
   tri2:{label:'兩個三角形',labelEn:'Two triangles',svg:`<svg viewBox="0 0 100 60"><polygon points="8,8 92,8 92,52" fill="${C.blue}" stroke="#2a5f96" stroke-width="2"/><polygon points="8,8 92,52 8,52" fill="${C.orange}" stroke="#c2690c" stroke-width="2"/></svg>`},
@@ -1487,7 +1488,13 @@ function startTimer(q){timeTotal=timeLimit(q);timeLeft=timeTotal;
 function answerText(q){if(q.mode==='maze')return LANG==='en'?(q.maze.asc?'1 to 10':'10 to 1'):(q.maze.asc?'順數 1 到 10':'倒數 10 到 1');
   if(q.mode==='tapzone')return LANG==='en'?'the object in the yellow box':'黃色框入面嘅物件';
   if(q.mode==='tapdiff')return LANG==='en'?'the one with a different colour':'顏色不同的那個';
-  let o=q.options[q.answer];return o?((LANG==='en'&&o.labelEn)||o.label||o.t||(LANG==='en'?'this one':'這個')):'?';}
+  let o=q.options[q.answer];
+  let zh=o?(o.label||o.t||'這個'):'這個';
+  // 粤语报答案必须命中真人录音；没有对应录音的答案（物品名等）统一改报「這個」，
+  // 配合绿色箭头指向 + 高亮跳动，孩子照着点就能选对，不会听到含糊的机器合成音。
+  let key='正確答案是'+String(zh).replace(/&/g,'和').replace(/</g,'小於').replace(/>/g,'大於');
+  if(LANG!=='en'&&!AUDIO_MAP[key])zh='這個';
+  return LANG==='en'?((o&&o.labelEn)||(o&&o.t)||'this one'):zh;}
 function lockWrong(q,timeout){if(answered||guided)return;clearInterval(timer);
   // 答错不判死、不跳题：进入图形引导，孩子必须点对正确答案才能过关
   guided=true;combo=0;updateCombo();sfx(timeout?'time':'no');
@@ -1512,8 +1519,9 @@ function lockWrong(q,timeout){if(answered||guided)return;clearInterval(timer);
       else b.classList.add('wrongpick');});}
   pointArrow(target);
   encourage();                       // 温和的「再想想」动画，和做对的撒花完全不同
-  fbs('wrong');                      // 语音引导再试一次（不用文字读答案）
-  setTimeout(()=>{if(guided)pointArrow(target);},700);
+  // 用粤语真人录音明确告诉孩子正确选项是哪一个，再让他照着箭头点一次
+  setTimeout(()=>{if(guided)speak(answerSpeech(q));},1150);
+  setTimeout(()=>{if(guided)pointArrow(target);},2100);
 }
 function dotsFor(n){if(!Number.isFinite(n)||n<1||n>16)return '';let per=5,rows=Math.ceil(n/per),s='';
   for(let i=0;i<n;i++){let row=Math.floor(i/per),col=i%per;s+=`<circle cx="${7+col*11}" cy="${7+row*11}" r="3.6" fill="#009999"/>`;}
