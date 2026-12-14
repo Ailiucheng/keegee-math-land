@@ -414,7 +414,7 @@ function quizHtml(){
 }
 function setQuizGroup(g){quizGroup=g;go('quiz')}
 function newQuiz(){
-  quizGuided=false;clearGuide();
+  quizGuided=false;boxLocked=false;clearGuide();   // 每道新题必须解锁，否则切换分组/重进页面后点击全失效
   const pool=QUIZ_POOLS[quizGroup]||QUIZ_POOLS.small;
   quizAns=pool[Math.floor(Math.random()*pool.length)];
   quizOpts=[quizAns];
@@ -437,13 +437,13 @@ function pointArrow(el){clearGuide();if(!el||!el.getBoundingClientRect)return;
   d.innerHTML='<svg viewBox="0 0 52 52"><path d="M26 3L26 34" stroke="#2f9e4f" stroke-width="9" stroke-linecap="round"/><path d="M12 25L26 42 40 25" fill="none" stroke="#2f9e4f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   document.body.appendChild(d)}
 function pickQuiz(i){
-  if(boxLocked)return;
   const n=quizOpts[i],btn=document.getElementById('qo'+i);
   if(quizGuided){                       // 引导重做：必须点对正确数字才过关，点错只轻晃
     if(n===quizAns){quizGuided=false;clearGuide();boxLocked=true;btn.className='qopt right';sfx('ok');celebrate('好叻！');stars(1);setTimeout(function(){boxLocked=false;newQuiz()},2400)}
     else nudge(btn);
     return;
   }
+  if(boxLocked)return;
   boxLocked=true;
   if(n===quizAns){btn.classList.add('right');sfx('ok');celebrate('好叻！');stars(1);setTimeout(function(){boxLocked=false;newQuiz()},2400)}
   else{                                 // 答错：进入引导，箭头指向+高亮正确答案，粤语报一次正确数字，孩子照着点
