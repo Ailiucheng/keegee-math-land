@@ -876,14 +876,24 @@ GEN.height=()=>{let askTall=Math.random()<.5,hs=shuffle([40,70,100,130]),ans=ask
     en:{tag:'Tall / Short',title:askTall?'Which building is the tallest?':'Which building is the shortest?',speak:askTall?'Which one is the tallest?':'Which one is the shortest?',tip:'They all stand on the same ground.'},
     scene:svg(470,185,g),options:hs.map((h,i)=>barOpt(h,cols[i])),answer:ans,tip:'比高矮要站在同一條底線比較。'};};
 // 8. near / far
-GEN.nearfar=()=>{let askNear=Math.random()<.5,pos=shuffle([60,180,520,650]),tx=360,ans;
-  let dist=pos.map(p=>Math.abs(p-tx));ans=askNear?dist.indexOf(Math.min(...dist)):dist.indexOf(Math.max(...dist));
+GEN.nearfar=()=>{let askNear=Math.random()<.5;
+  // 城堡在场景上方，小猫散布在地面四周（二维距离），更接近原题的空间布局。
+  // 4个位置到城堡的距离分层明显（约132/213/223/334），最近与最远唯一，不会并列。
+  let tx=360,ty=64;
+  let spots=shuffle([[350,196],[205,210],[525,214],[65,220]]);
   let cols=['#e5484d','#3a86d4','#3fa64a','#f2b32e'];
-  let g=`<line x1="20" y1="170" x2="700" y2="170" stroke="#d7dee8" stroke-width="4"/><rect x="${tx-38}" y="90" width="76" height="80" rx="8" fill="${C.brown}"/><path d="M${tx-46} 90 L${tx} 55 L${tx+46} 90Z" fill="#8a4f2a"/>`;
-  pos.forEach((p,i)=>{g+=icon('cat',p,145,18,cols[i]);});
+  let dist=spots.map(s=>Math.hypot(s[0]-tx,s[1]-ty));
+  let ans=askNear?dist.indexOf(Math.min(...dist)):dist.indexOf(Math.max(...dist));
+  let g=`<line x1="20" y1="232" x2="700" y2="232" stroke="#d7dee8" stroke-width="4"/>`+
+    `<rect x="${tx-42}" y="${ty+16}" width="84" height="92" rx="8" fill="${C.brown}"/>`+
+    `<path d="M${tx-52} ${ty+16} L${tx} ${ty-20} L${tx+52} ${ty+16}Z" fill="#8a4f2a"/>`+
+    `<rect x="${tx-7}" y="${ty+70}" width="14" height="38" rx="3" fill="#5c3418"/>`+
+    `<line x1="${tx}" y1="${ty-20}" x2="${tx}" y2="${ty-46}" stroke="#8a4f2a" stroke-width="3"/>`+
+    `<path d="M${tx} ${ty-46} L${tx+28} ${ty-38} L${tx} ${ty-30}Z" fill="#e5484d"/>`;
+  spots.forEach((s,i)=>{g+=icon('cat',s[0],s[1],20,cols[i]);});
   return {tag:'遠和近',title:`哪隻小貓離城堡${askNear?'最近':'最遠'}？`,speak:`哪隻小貓離城堡${askNear?'最近':'最遠'}？`,
-    en:{tag:'Near / Far',title:askNear?'Which cat is nearest the castle?':'Which cat is farthest from the castle?',speak:askNear?'Which cat is nearest?':'Which cat is farthest?',tip:'Near is a short distance.'},
-    scene:svg(720,185,g),options:pos.map((p,i)=>iconOpt('cat',cols[i])),answer:ans,tip:'近就是距離短，遠就是距離長。'};};
+    en:{tag:'Near / Far',title:askNear?'Which cat is nearest the castle?':'Which cat is farthest from the castle?',speak:askNear?'Which cat is nearest?':'Which cat is farthest?',tip:'Look how far each cat is from the castle.'},
+    scene:svg(720,260,g),options:spots.map((_,i)=>iconOpt('cat',cols[i])),answer:ans,tip:'近就是距離短，遠就是距離長。'};};
 // 9. up / down
 GEN.updown=()=>{
   let targetZone=Math.random()<.5?0:1;
@@ -987,29 +997,34 @@ GEN.shapeJoin=()=>{
     scene:svg(560,250,g),options:opts,answer:opts.findIndex(o=>o.v==='tri2'),
     tip:'兩個一樣嘅三角形，可以拼成一個長方形或正方形。'};};
 // 15d. split a shape with ONE straight line (original Book B)
+// 15d. split a shape into two EQUAL parts with ONE straight line (original Book B)
+// 关键：每题只放一条真正能平分的线，其余都是明显偏斜的线，确保答案唯一。
+// 选项示意与场景统一为同种横向长方形，图文一致。
 const SPLIT_LINES={
-  diag:{label:'斜線',labelEn:'Diagonal line',d:'M8 12 L56 52'},
-  hmid:{label:'橫線',labelEn:'Horizontal line',d:'M8 32 L56 32'},
-  vmid:{label:'中間直線',labelEn:'Vertical line',d:'M32 12 L32 52'},
-  offv:{label:'偏一邊',labelEn:'Off-centre line',d:'M20 12 L20 52'},
-  offdiag:{label:'短斜線',labelEn:'Short slant',d:'M8 26 L40 52'}
+  diag:{label:'對角線',labelEn:'Diagonal line',d:'M10 10 L110 74'},
+  vmid:{label:'中間直線',labelEn:'Middle line',d:'M60 10 L60 74'},
+  offv:{label:'偏一邊',labelEn:'Off-centre line',d:'M34 10 L34 74'},
+  offh:{label:'偏一邊',labelEn:'Off-centre line',d:'M10 30 L110 30'},
+  offdiag:{label:'短斜線',labelEn:'Short slant',d:'M10 42 L72 74'}
 };
 function splitOpt(k){let L=SPLIT_LINES[k];return {t:'',v:k,
-  svg:`<svg viewBox="0 0 64 64"><rect x="7" y="11" width="50" height="42" rx="3" fill="#fff7e6" stroke="#d9a441" stroke-width="2"/><path d="${L.d}" fill="none" stroke="${C.red}" stroke-width="4" stroke-linecap="round"/></svg>`,
+  svg:`<svg viewBox="0 0 120 84"><rect x="7" y="7" width="106" height="68" rx="4" fill="#fff7e6" stroke="#d9a441" stroke-width="3"/><path d="${L.d}" fill="none" stroke="${C.red}" stroke-width="5" stroke-linecap="round"/></svg>`,
   label:L.label,labelEn:L.labelEn};}
 GEN.shapeSplit=()=>{
-  let asTriangle=Math.random()<.5;
-  let keys=asTriangle?shuffle(['diag','hmid','vmid','offdiag']):shuffle(['vmid','diag','offv','offdiag']);
-  let ansKey=asTriangle?'diag':'vmid';
-  let g=`<text x="280" y="34" text-anchor="middle" font-size="20" font-weight="800" fill="#8a6a4a">${asTriangle?'用一條直線分成兩個三角形':'用一條直線分成兩個一樣嘅小長方形'}</text>`+
-    `<rect x="170" y="60" width="220" height="150" rx="5" fill="#fff3dc" stroke="#d9a441" stroke-width="4"/>`+
-    `<text x="280" y="145" text-anchor="middle" font-size="18" fill="#b99a66">想一想，畫邊條線？</text>`;
-  return {tag:'圖形分割',title:asTriangle?'畫一條線，把圖形分成兩個三角形。':'畫一條線，把圖形分成兩個一樣的小長方形。',
+  // 对角线(分出两个全等三角形) 或 中线(分出两个全等小长方形)：两者都能平分，
+  // 但同一题里绝不同时出现，避免一题多解。
+  let useDiag=Math.random()<.5;
+  let ansKey=useDiag?'diag':'vmid';
+  let keys=shuffle([ansKey,'offv','offh','offdiag']);   // 干扰项全部明显不能平分
+  let g=`<text x="280" y="34" text-anchor="middle" font-size="20" font-weight="800" fill="#8a6a4a">用一條直線分成兩個一樣嘅部分</text>`+
+    `<rect x="150" y="60" width="260" height="160" rx="5" fill="#fff3dc" stroke="#d9a441" stroke-width="4"/>`+
+    `<text x="280" y="150" text-anchor="middle" font-size="18" fill="#b99a66">想一想，畫邊條線？</text>`;
+  return {tag:'圖形分割',title:'用一條直線把圖形分成兩個一樣的部分。',
     speak:'用一條直線，把圖形分成兩個一樣嘅部分。',
-    en:{tag:'Split shapes',title:asTriangle?'Draw one line to make two triangles.':'Draw one line to make two equal small rectangles.',
-      speak:'Draw one straight line to split the shape into two equal parts.',tip:'A diagonal line makes two triangles.'},
+    en:{tag:'Split shapes',title:'Split the shape into two equal parts with one line.',
+      speak:'Draw one straight line to split the shape into two equal parts.',tip:'Only one line makes two equal parts.'},
     scene:svg(560,250,g),options:keys.map(splitOpt),answer:keys.indexOf(ansKey),
-    tip:asTriangle?'由一個角畫到對面角，就變成兩個三角形。':'畫喺正中間，兩邊就一樣大。'};};
+    tip:'只有一條線可以分出兩個一樣嘅部分，睇清楚再揀。'};};
 // 15e. which two shapes make this picture (house = square + triangle)
 GEN.shapeCompose=()=>{
   let g=`<text x="280" y="32" text-anchor="middle" font-size="20" font-weight="800" fill="#8a6a4a">呢幅圖由邊兩塊拼成？</text>`+
@@ -1078,12 +1093,19 @@ GEN.classify=()=>{let groups=[['apple','lemon','strawberry','fish'],['cat','rabb
   return {tag:'找不同類',title:'邊一個和其他不同類？',speak:'找一找，邊一個和其他唔同類？',
     en:{tag:'Odd one out',title:'Which one is different from the others?',speak:'Which one is different from the others?',tip:'Three belong together, one does not.'},
     scene:svg(560,180,g),options:items.map((k,i)=>iconOpt(k,cols[i])),answer:ans,tip:'三個係同一類，找出唔同嗰個。'};};
-// 21. long / short — compare lengths of bars
-GEN.longshort=()=>{let askLong=Math.random()<.5,ls=shuffle([60,100,140,180]),ans=askLong?ls.indexOf(Math.max(...ls)):ls.indexOf(Math.min(...ls));
-  let y=30,g='',cols=['#e5484d','#3a86d4','#3fa64a','#f2b32e'];ls.forEach((w,i)=>{let yy=y+i*48;g+=`<rect x="40" y="${yy}" width="${w}" height="30" rx="8" fill="${cols[i]}"/>`;});
-  return {tag:'比長短',title:`圈出${askLong?'最長':'最短'}的一條。`,speak:`哪一條${askLong?'最長':'最短'}？`,
-    en:{tag:'Long / Short',title:askLong?'Which line is the longest?':'Which line is the shortest?',speak:askLong?'Which one is the longest?':'Which one is the shortest?',tip:'All lines start at the same place.'},
-    scene:svg(240,215,g),options:ls.map((w,i)=>barOpt(w,cols[i])),answer:ans,tip:'由同一個起點比較長短。'};};
+// 21. long / short — 直接点场景中最长/最短的线（不再用下方选项，避免手机上选项与图无法对应）
+GEN.longshort=()=>{let askLong=Math.random()<.5,ls=shuffle([70,110,150,190]),ans=askLong?ls.indexOf(Math.max(...ls)):ls.indexOf(Math.min(...ls));
+  let y=40,g='',cols=['#e5484d','#3a86d4','#3fa64a','#f2b32e'];
+  ls.forEach((w,i)=>{let yy=y+i*56;
+    g+=`<g class="tdot" data-i="${i}" style="cursor:pointer">`
+      +`<rect x="26" y="${yy-24}" width="${w+40}" height="56" rx="14" fill="transparent"/>`
+      +`<line x1="40" y1="${yy}" x2="${40+w}" y2="${yy}" stroke="${cols[i]}" stroke-width="18" stroke-linecap="round"/>`
+      +`<circle cx="40" cy="${yy}" r="11" fill="#1f2733"/></g>`;});
+  return {tag:'比長短',title:`點一下${askLong?'最長':'最短'}的一條。`,speak:`哪一條${askLong?'最長':'最短'}？`,
+    en:{tag:'Long / Short',title:askLong?'Tap the longest line.':'Tap the shortest line.',speak:askLong?'Which line is the longest? Tap it.':'Which line is the shortest? Tap it.',tip:'All lines start at the same dot.'},
+    scene:svg(280,250,g),mode:'tapdiff',options:[],answer:ans,
+    tapTip:(askLong?'點最長嗰條':'點最短嗰條')+' <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#009999" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M9 11V5a2 2 0 0 1 4 0v5"/><path d="M13 10V7a2 2 0 0 1 4 0v5"/><path d="M17 11V9a2 2 0 0 1 4 0v6c0 4-3 7-7 7h-2c-3 0-5-2-6-4l-3-5a2 2 0 0 1 3-2l3 3"/></svg>',
+    tip:'全部線都由同一個黑點開始，點最長/最短嗰條。'};};
 // 22. addition — combine two groups (simple sums within 10)
 GEN.addition=()=>{let a=rand(1,5),b=rand(1,5),n=a+b,k=pick(ICONS),opts=numOpts(n,2,11,4);
   let g=gridIcons(a,k,C.red,3,40,70,46,46,15)+`<text x="250" y="130" text-anchor="middle" font-size="64" font-weight="800" fill="#f2b32e">+</text>`+gridIcons(b,k,C.blue,3,310,70,46,46,15);
@@ -1468,7 +1490,7 @@ function renderQ(){answered=false;guided=false;mazeStep=0;clearInterval(timer);c
   updateCombo();
   if(q.mode==='maze'){document.getElementById('opts').innerHTML=`<div style="color:#7a8699;font-size:14px;margin-top:8px">${t('mazeTip')}</div>`;bindMaze(q);}
   else if(q.mode==='tapzone'){document.getElementById('opts').innerHTML=`<div style="color:#7a8699;font-size:14px;margin-top:8px">${t('tapzoneTip')}</div>`;bindTapZone(q);}
-  else if(q.mode==='tapdiff'){document.getElementById('opts').innerHTML=`<div style="color:#7a8699;font-size:14px;margin-top:8px">${t('tapdiffTip')}</div>`;bindTapDiff(q);}
+  else if(q.mode==='tapdiff'){document.getElementById('opts').innerHTML=`<div style="color:#7a8699;font-size:16px;font-weight:700;margin-top:8px">${q.tapTip||t('tapdiffTip')}</div>`;bindTapDiff(q);}
   else renderOptions(q);
   startTimer(q);
   speak(lt(q,'speak'));}

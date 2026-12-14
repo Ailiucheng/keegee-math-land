@@ -77,9 +77,10 @@ footer{text-align:center;color:#9aa4b2;font-size:12px;margin-top:22px;padding-to
 .pick-btn.on{border-color:var(--orange);background:#fff6e8;box-shadow:0 3px 0 #ffd8a1}
 .pick-btn svg{width:100%;max-width:30px;height:auto}
 .grp-row{display:flex;gap:10px;justify-content:center;margin-bottom:10px}
-.grp-btn{flex:1;max-width:160px;min-height:68px;border:2px solid var(--border);border-radius:12px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:2px;padding:6px;box-shadow:0 2px 0 rgba(0,0,0,.05)}
+.grp-btn{flex:1;max-width:180px;min-height:82px;border:2px solid var(--border);border-radius:12px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px;box-shadow:0 2px 0 rgba(0,0,0,.05)}
 .grp-btn.on{border-color:var(--blue);background:#e8f3ff;box-shadow:0 3px 0 #bcd8f5}
-.grp-btn svg{width:26px;height:auto}
+.grp-btn svg{width:auto;height:34px;max-width:100%}
+.grp-lab{font-size:16px;font-weight:900;color:var(--blue);line-height:1}
 .icon-btn{width:62px;height:54px;padding:0;display:flex;align-items:center;justify-content:center}
 .back.icon-btn{width:44px;height:42px;font-size:26px;line-height:1;padding:0}
 .quiz-opts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
@@ -391,12 +392,24 @@ function finishLearnNumber(){
   // 完成后回到同一个数字的认字页，由孩子自己点选下一个想写的数字
   go('learn');
 }
-function grpBtn(g,a,b,label){
-  return '<button class="grp-btn'+(quizGroup===g?' on':'')+'" onclick="setQuizGroup(\''+g+'\')" aria-label="'+label+'">'+digitSvg(a,26,'#3a86d4')+digitSvg(b,26,'#3a86d4')+'</button>';
+/* 分组按钮不再显示孤立的数字字形（4岁孩子看不懂「0 9」代表范围），
+   改用「少量圆点 / 大量圆点」的直观图形 + 中文标签，配语音说明。 */
+function dotsGroupIcon(kind){
+  let pts='';
+  if(kind==='few'){
+    pts='<circle cx="15" cy="20" r="7"/><circle cx="31" cy="20" r="7"/><circle cx="47" cy="20" r="7"/>';
+  }else{
+    for(let i=0;i<12;i++){let col=i%6,row=Math.floor(i/6);pts+='<circle cx="'+(8+col*9)+'" cy="'+(13+row*14)+'" r="4.4"/>';}
+  }
+  return '<svg viewBox="0 0 62 40" width="62" height="40" fill="#3a86d4">'+pts+'</svg>';
+}
+function grpBtn(g,kind,label){
+  return '<button class="grp-btn'+(quizGroup===g?' on':'')+'" onclick="setQuizGroup(\''+g+'\')" aria-label="'+label+'">'
+    +dotsGroupIcon(kind)+'<span class="grp-lab">'+label+'</span></button>';
 }
 function quizHtml(){
   return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">聽聲音揀數字</span><span class="spacer"></span></div>'+
-  '<div class="card"><div class="grp-row">'+grpBtn('small',0,9,'0 到 9')+grpBtn('big',10,20,'10 到 20')+'</div>'+
+  '<div class="card"><div class="grp-row">'+grpBtn('small','few','少數字')+grpBtn('big','many','多數字')+'</div>'+
   '<p class="hint" style="font-size:16px">聽一聽，圈出啱嘅數字</p><div style="text-align:center;margin:8px 0"><button class="small-btn" onclick="replayQuiz()">'+ico('ear','#3a86d4',20)+' 再聽一次</button></div><div class="quiz-opts" id="qopts"></div></div>';
 }
 function setQuizGroup(g){quizGroup=g;go('quiz')}
