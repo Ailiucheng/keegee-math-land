@@ -205,15 +205,16 @@ body{
 .opt.locked{pointer-events:none;opacity:.55}
 .opt.reveal{border-color:var(--green)!important;background:#e9f8ec!important;box-shadow:0 5px 0 #bfe3c6!important;animation:glow .6s 2}
 @keyframes glow{50%{box-shadow:0 0 20px #3fa64a}}
-/* 答错引导：用图形指向正确答案，孩子必须点对才过关；绝不用文字或手势 */
-.opt.guide-hint{border-color:#3fa64a!important;background:#eaffef!important;box-shadow:0 0 0 5px rgba(63,166,74,.35),0 8px 20px rgba(63,166,74,.35)!important;animation:guideBounce .8s ease-in-out infinite;position:relative;z-index:3}
-@keyframes guideBounce{0%,100%{transform:translateY(0) scale(1.03)}50%{transform:translateY(-9px) scale(1.08)}}
-.opt.wrongpick{opacity:.42;filter:grayscale(.6)}
+/* 答错引导：不用箭头（箭头会和图形线条重叠、孩子看不懂），改为把正确答案放大+发光跳动 */
+.guide-hint{border-color:#3fa64a!important;background:#eaffef!important;box-shadow:0 0 0 6px rgba(63,166,74,.45),0 8px 22px rgba(63,166,74,.5)!important;animation:guidePulse .85s ease-in-out infinite;position:relative;z-index:3;transform-box:fill-box;transform-origin:center}
+@keyframes guidePulse{0%,100%{transform:scale(1.04)}50%{transform:scale(1.24)}}
+.opt.wrongpick,.cell.wrongpick{opacity:.42;filter:grayscale(.6)}
 .opt.nudge,.cell.nudge,.ztap.nudge,.tdot.nudge{animation:nudgeX .35s}
 @keyframes nudgeX{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-.guide-arrow{position:fixed;width:52px;height:52px;z-index:70;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.28));animation:guideArrow .7s ease-in-out infinite}
-.guide-arrow svg{width:100%;height:100%;display:block}
-@keyframes guideArrow{0%,100%{transform:translateY(0)}50%{transform:translateY(11px)}}
+/* 一行四个选项，手机上也能完整显示 */
+.opts.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;max-width:560px;margin:14px auto 0}
+.opts.four .opt{min-width:0;min-height:72px;padding:6px 3px;border-radius:14px}
+.opts.four .opt.pic svg{width:100%;max-width:56px;height:44px}
 .combo.hot{animation:comboPop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes comboPop{0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
 .newrec{display:inline-block;background:linear-gradient(135deg,#f2b32e,#f5822a);color:#fff;border-radius:999px;
@@ -875,25 +876,25 @@ GEN.height=()=>{let askTall=Math.random()<.5,hs=shuffle([40,70,100,130]),ans=ask
   return {tag:'比高矮',title:`圈出${askTall?'最高':'最矮'}的建築物。`,speak:`哪一棟${askTall?'最高':'最矮'}？要比同一條底線。`,
     en:{tag:'Tall / Short',title:askTall?'Which building is the tallest?':'Which building is the shortest?',speak:askTall?'Which one is the tallest?':'Which one is the shortest?',tip:'They all stand on the same ground.'},
     scene:svg(470,185,g),options:hs.map((h,i)=>barOpt(h,cols[i])),answer:ans,tip:'比高矮要站在同一條底線比較。'};};
-// 8. near / far
+// 8. near / far — 与高矮题同款：城堡在上、四只小猫在地面从左到右排成一行，下方四个选项一一对应
 GEN.nearfar=()=>{let askNear=Math.random()<.5;
-  // 城堡在场景上方，小猫散布在地面四周（二维距离），更接近原题的空间布局。
-  // 4个位置到城堡的距离分层明显（约132/213/223/334），最近与最远唯一，不会并列。
-  let tx=360,ty=64;
-  let spots=shuffle([[350,196],[205,210],[525,214],[65,220]]);
+  let tx=300,ty=54,cy=205;
+  // 四个位置到城堡的水平距离 225/70/160/365 各不相同，最近与最远唯一，不会并列。
+  // 小猫与下方选项按同一顺序左右排列，孩子一眼就能把「第几个」对上号。
+  let xs=shuffle([75,230,460,665]);
   let cols=['#e5484d','#3a86d4','#3fa64a','#f2b32e'];
-  let dist=spots.map(s=>Math.hypot(s[0]-tx,s[1]-ty));
+  let dist=xs.map(x=>Math.hypot(x-tx,cy-ty));
   let ans=askNear?dist.indexOf(Math.min(...dist)):dist.indexOf(Math.max(...dist));
-  let g=`<line x1="20" y1="232" x2="700" y2="232" stroke="#d7dee8" stroke-width="4"/>`+
+  let g=`<line x1="20" y1="240" x2="700" y2="240" stroke="#d7dee8" stroke-width="4"/>`+
     `<rect x="${tx-42}" y="${ty+16}" width="84" height="92" rx="8" fill="${C.brown}"/>`+
     `<path d="M${tx-52} ${ty+16} L${tx} ${ty-20} L${tx+52} ${ty+16}Z" fill="#8a4f2a"/>`+
     `<rect x="${tx-7}" y="${ty+70}" width="14" height="38" rx="3" fill="#5c3418"/>`+
     `<line x1="${tx}" y1="${ty-20}" x2="${tx}" y2="${ty-46}" stroke="#8a4f2a" stroke-width="3"/>`+
     `<path d="M${tx} ${ty-46} L${tx+28} ${ty-38} L${tx} ${ty-30}Z" fill="#e5484d"/>`;
-  spots.forEach((s,i)=>{g+=icon('cat',s[0],s[1],20,cols[i]);});
-  return {tag:'遠和近',title:`哪隻小貓離城堡${askNear?'最近':'最遠'}？`,speak:`哪隻小貓離城堡${askNear?'最近':'最遠'}？`,
+  xs.forEach((x,i)=>{g+=icon('cat',x,cy,22,cols[i]);});
+  return {tag:'遠和近',title:`邊隻小貓離城堡${askNear?'最近':'最遠'}？`,speak:`邊隻小貓離城堡${askNear?'最近':'最遠'}？`,
     en:{tag:'Near / Far',title:askNear?'Which cat is nearest the castle?':'Which cat is farthest from the castle?',speak:askNear?'Which cat is nearest?':'Which cat is farthest?',tip:'Look how far each cat is from the castle.'},
-    scene:svg(720,260,g),options:spots.map((_,i)=>iconOpt('cat',cols[i])),answer:ans,tip:'近就是距離短，遠就是距離長。'};};
+    scene:svg(720,255,g),options:xs.map((_,i)=>iconOpt('cat',cols[i])),answer:ans,optsClass:'four',tip:'近就係距離短，遠就係距離長。'};};
 // 9. up / down
 GEN.updown=()=>{
   let targetZone=Math.random()<.5?0:1;
@@ -992,8 +993,8 @@ GEN.shapeJoin=()=>{
   let opts=keys.map(k=>({t:'',v:k,svg:(k==='tri2'&&!rectTarget)?JOIN_PIECES.tri2sq.svg:JOIN_PIECES[k].svg,
     label:JOIN_PIECES[k].label,labelEn:JOIN_PIECES[k].labelEn}));
   return {tag:'圖形拼合',title:`邊兩塊可以拼成${target.zh}？`,
-    speak:'睇下邊兩塊可以拼埋做一個圖形？',
-    en:{tag:'Join shapes',title:`Which two pieces make a ${target.en}?`,speak:'Which two pieces join together to make the shape?',tip:'Two identical triangles can make a rectangle.'},
+    speak:`目標係${target.zh}。邊兩塊可以拼埋做${target.zh}？`,
+    en:{tag:'Join shapes',title:`Which two pieces make a ${target.en}?`,speak:`The target is a ${target.en}. Which two pieces join together to make it?`,tip:'Two identical triangles can make a rectangle.'},
     scene:svg(560,250,g),options:opts,answer:opts.findIndex(o=>o.v==='tri2'),
     tip:'兩個一樣嘅三角形，可以拼成一個長方形或正方形。'};};
 // 15d. split a shape with ONE straight line (original Book B)
@@ -1093,19 +1094,16 @@ GEN.classify=()=>{let groups=[['apple','lemon','strawberry','fish'],['cat','rabb
   return {tag:'找不同類',title:'邊一個和其他不同類？',speak:'找一找，邊一個和其他唔同類？',
     en:{tag:'Odd one out',title:'Which one is different from the others?',speak:'Which one is different from the others?',tip:'Three belong together, one does not.'},
     scene:svg(560,180,g),options:items.map((k,i)=>iconOpt(k,cols[i])),answer:ans,tip:'三個係同一類，找出唔同嗰個。'};};
-// 21. long / short — 直接点场景中最长/最短的线（不再用下方选项，避免手机上选项与图无法对应）
+// 21. long / short — 与高矮题同款：场景四条线 + 下方四个选项，颜色/方向一一对应，直接点选项
 GEN.longshort=()=>{let askLong=Math.random()<.5,ls=shuffle([70,110,150,190]),ans=askLong?ls.indexOf(Math.max(...ls)):ls.indexOf(Math.min(...ls));
-  let y=40,g='',cols=['#e5484d','#3a86d4','#3fa64a','#f2b32e'];
-  ls.forEach((w,i)=>{let yy=y+i*56;
-    g+=`<g class="tdot" data-i="${i}" style="cursor:pointer">`
-      +`<rect x="26" y="${yy-24}" width="${w+40}" height="56" rx="14" fill="transparent"/>`
-      +`<line x1="40" y1="${yy}" x2="${40+w}" y2="${yy}" stroke="${cols[i]}" stroke-width="18" stroke-linecap="round"/>`
-      +`<circle cx="40" cy="${yy}" r="11" fill="#1f2733"/></g>`;});
-  return {tag:'比長短',title:`點一下${askLong?'最長':'最短'}的一條。`,speak:`哪一條${askLong?'最長':'最短'}？`,
-    en:{tag:'Long / Short',title:askLong?'Tap the longest line.':'Tap the shortest line.',speak:askLong?'Which line is the longest? Tap it.':'Which line is the shortest? Tap it.',tip:'All lines start at the same dot.'},
-    scene:svg(280,250,g),mode:'tapdiff',options:[],answer:ans,
-    tapTip:(askLong?'點最長嗰條':'點最短嗰條')+' <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#009999" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M9 11V5a2 2 0 0 1 4 0v5"/><path d="M13 10V7a2 2 0 0 1 4 0v5"/><path d="M17 11V9a2 2 0 0 1 4 0v6c0 4-3 7-7 7h-2c-3 0-5-2-6-4l-3-5a2 2 0 0 1 3-2l3 3"/></svg>',
-    tip:'全部線都由同一個黑點開始，點最長/最短嗰條。'};};
+  // 四条线从同一竖列出发、上下分层不重叠；每个选项用同色同长的小横线，孩子靠颜色就能对上号
+  let g='',cols=['#e5484d','#3a86d4','#3fa64a','#f2b32e'];
+  ls.forEach((len,i)=>{let x=40,y=42+i*44;
+    g+=`<line x1="${x}" y1="${y}" x2="${x+len}" y2="${y}" stroke="${cols[i]}" stroke-width="18" stroke-linecap="round"/>`
+      +`<circle cx="${x}" cy="${y}" r="11" fill="#1f2733"/>`;});
+  return {tag:'比長短',title:`邊條線${askLong?'最長':'最短'}？`,speak:`邊條線${askLong?'最長':'最短'}？`,
+    en:{tag:'Long / Short',title:askLong?'Which line is the longest?':'Which line is the shortest?',speak:askLong?'Which line is the longest?':'Which line is the shortest?',tip:'All lines start at the same side.'},
+    scene:svg(280,214,g),options:ls.map((len,i)=>({t:'',v:len,svg:`<svg viewBox="0 0 64 64"><line x1="6" y1="32" x2="${6+len/3.2}" y2="32" stroke="${cols[i]}" stroke-width="14" stroke-linecap="round"/><circle cx="6" cy="32" r="7" fill="#1f2733"/></svg>`,label:''})),answer:ans,optsClass:'four',tip:'全部線都由同一邊開始，睇下邊條最長。'};};
 // 22. addition — combine two groups (simple sums within 10)
 GEN.addition=()=>{let a=rand(1,5),b=rand(1,5),n=a+b,k=pick(ICONS),opts=numOpts(n,2,11,4);
   let g=gridIcons(a,k,C.red,3,40,70,46,46,15)+`<text x="250" y="130" text-anchor="middle" font-size="64" font-weight="800" fill="#f2b32e">+</text>`+gridIcons(b,k,C.blue,3,310,70,46,46,15);
@@ -1412,13 +1410,11 @@ function quitPlay(){stopVoice();clearInterval(timer);
    ========================================================= */
 let qs=[],qi=0,correctCount=0,combo=0,answered=false,mazeStep=0,score=0,timer=null,timeLeft=0,timeTotal=0;
 let guided=false;          // 答错后的「图形引导重做」状态：只接受正确答案，点对才过关
-function clearGuide(){document.querySelectorAll('.guide-arrow').forEach(n=>n.remove());}
+function clearGuide(){document.querySelectorAll('.guide-arrow').forEach(n=>n.remove());document.querySelectorAll('.guide-hint').forEach(n=>n.classList.remove('guide-hint'));}
 function nudge(el){if(!el||!el.classList)return;el.classList.remove('nudge');void el.offsetWidth;el.classList.add('nudge');setTimeout(()=>el.classList.remove('nudge'),380);}
-function pointArrow(el){clearGuide();if(!el||!el.getBoundingClientRect)return;
-  let r=el.getBoundingClientRect();let d=document.createElement('div');d.className='guide-arrow';
-  d.style.left=(r.left+r.width/2-26)+'px';d.style.top=(r.top-58)+'px';
-  d.innerHTML='<svg viewBox="0 0 52 52"><path d="M26 3L26 34" stroke="#2f9e4f" stroke-width="9" stroke-linecap="round"/><path d="M12 25L26 42 40 25" fill="none" stroke="#2f9e4f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  document.body.appendChild(d);}
+// 不再画箭头（箭头与线条重叠、孩子看不懂）：直接让正确答案放大+发光跳动来提示
+function pointArrow(el){if(!el||!el.classList)return;
+  el.classList.remove('guide-hint');void el.offsetWidth;el.classList.add('guide-hint');}
 let challengeMode=false,challengeDead=false,streak=0,bestStreak=0;
 var babyMode=false,battleMode=false,battlePlayers=[],battleTurn=0,battleRound=0,battleBook='A',battleCount=2;
 try{bestStreak=parseInt(localStorage.getItem('k2best')||'0')||0;}catch(e){}
@@ -1481,6 +1477,7 @@ function renderQ(){answered=false;guided=false;mazeStep=0;clearInterval(timer);c
   // 显示文字与朗读内容完全一致：直接显示 speak 文本（录音也按此文本匹配）
   document.getElementById('qtitle').textContent=lt(q,'speak')||lt(q,'title');
   document.getElementById('scene').innerHTML=q.scene;
+  document.getElementById('opts').className='';   // 每题重置选项布局（four 一行四列等）
   document.getElementById('tip').className='tip';
   document.getElementById('qno').textContent=battleMode?(battleRound+1):(qi+1);
   if(battleMode){score=battlePlayers[battleTurn].score;updateBattleBar();}
@@ -1513,7 +1510,7 @@ function answerText(q){if(q.mode==='maze')return LANG==='en'?(q.maze.asc?'1 to 1
   let o=q.options[q.answer];
   let zh=o?(o.label||o.t||'這個'):'這個';
   // 粤语报答案必须命中真人录音；没有对应录音的答案（物品名等）统一改报「這個」，
-  // 配合绿色箭头指向 + 高亮跳动，孩子照着点就能选对，不会听到含糊的机器合成音。
+  // 配合放大高亮跳动，孩子照着点就能选对，不会听到含糊的机器合成音。
   let key='正確答案是'+String(zh).replace(/&/g,'和').replace(/</g,'小於').replace(/>/g,'大於');
   if(LANG!=='en'&&!AUDIO_MAP[key])zh='這個';
   return LANG==='en'?((o&&o.labelEn)||(o&&o.t)||'this one'):zh;}
@@ -1541,7 +1538,7 @@ function lockWrong(q,timeout){if(answered||guided)return;clearInterval(timer);
       else b.classList.add('wrongpick');});}
   pointArrow(target);
   encourage();                       // 温和的「再想想」动画，和做对的撒花完全不同
-  // 用粤语真人录音明确告诉孩子正确选项是哪一个，再让他照着箭头点一次
+  // 用粤语真人录音明确告诉孩子正确选项是哪一个，再让他照着放大的高亮点一次
   setTimeout(()=>{if(guided)speak(answerSpeech(q));},1150);
   setTimeout(()=>{if(guided)pointArrow(target);},2100);
 }
@@ -1551,7 +1548,8 @@ function dotsFor(n){if(!Number.isFinite(n)||n<1||n>16)return '';let per=5,rows=M
 function renderOptions(q){let html=q.options.map((o,i)=>{
     let t=String(o.t||''),extra=o.svg?'':/^\d+$/.test(t)?dotsFor(parseInt(t,10)):'';
     return `<button class="opt ${o.svg?'pic':t.length>2?'word':''}" data-i="${i}">${o.svg||t}${extra}</button>`;}).join('');
-  document.getElementById('opts').innerHTML=html;
+  let box=document.getElementById('opts');box.className=q.optsClass||'';
+  box.innerHTML=html;
   document.querySelectorAll('#opts .opt').forEach(b=>b.onclick=()=>choose(parseInt(b.dataset.i),b,q));}
 function updateCombo(){let el=document.getElementById('combo');
   if(combo>=2){el.classList.remove('hide');el.textContent=t('combo',{n:combo});
