@@ -876,25 +876,27 @@ GEN.height=()=>{let askTall=Math.random()<.5,hs=shuffle([40,70,100,130]),ans=ask
   return {tag:'比高矮',title:`圈出${askTall?'最高':'最矮'}的建築物。`,speak:`哪一棟${askTall?'最高':'最矮'}？要比同一條底線。`,
     en:{tag:'Tall / Short',title:askTall?'Which building is the tallest?':'Which building is the shortest?',speak:askTall?'Which one is the tallest?':'Which one is the shortest?',tip:'They all stand on the same ground.'},
     scene:svg(470,185,g),options:hs.map((h,i)=>barOpt(h,cols[i])),answer:ans,tip:'比高矮要站在同一條底線比較。'};};
-// 8. near / far — 与高矮题同款：城堡在上、四只小猫在地面从左到右排成一行，下方四个选项一一对应
+// 8. near / far — 完全仿高矮题：城堡在上、四只小猫并排在下，选项=小猫+距离条（选项本身就能比出远近），一一对应
 GEN.nearfar=()=>{let askNear=Math.random()<.5;
-  let tx=300,ty=54,cy=205;
-  // 四个位置到城堡的水平距离 225/70/160/365 各不相同，最近与最远唯一，不会并列。
-  // 小猫与下方选项按同一顺序左右排列，孩子一眼就能把「第几个」对上号。
-  let xs=shuffle([75,230,460,665]);
+  let tx=300,ty=48,cy=196;
+  let xs=[80,200,320,440];                 // 四只猫固定在一条线上，位置与选项顺序一一对应
   let cols=['#e5484d','#3a86d4','#3fa64a','#f2b32e'];
-  let dist=xs.map(x=>Math.hypot(x-tx,cy-ty));
+  let dist=xs.map(x=>Math.hypot(x-tx,cy-ty)); // 距离 264/177/147/202，最近最远唯一
+  let dmax=Math.max(...dist);
   let ans=askNear?dist.indexOf(Math.min(...dist)):dist.indexOf(Math.max(...dist));
-  let g=`<line x1="20" y1="240" x2="700" y2="240" stroke="#d7dee8" stroke-width="4"/>`+
+  let g=`<line x1="20" y1="228" x2="500" y2="228" stroke="#d7dee8" stroke-width="4"/>`+
     `<rect x="${tx-42}" y="${ty+16}" width="84" height="92" rx="8" fill="${C.brown}"/>`+
     `<path d="M${tx-52} ${ty+16} L${tx} ${ty-20} L${tx+52} ${ty+16}Z" fill="#8a4f2a"/>`+
     `<rect x="${tx-7}" y="${ty+70}" width="14" height="38" rx="3" fill="#5c3418"/>`+
     `<line x1="${tx}" y1="${ty-20}" x2="${tx}" y2="${ty-46}" stroke="#8a4f2a" stroke-width="3"/>`+
     `<path d="M${tx} ${ty-46} L${tx+28} ${ty-38} L${tx} ${ty-30}Z" fill="#e5484d"/>`;
   xs.forEach((x,i)=>{g+=icon('cat',x,cy,22,cols[i]);});
+  // 选项自带距离信息：上方同色小猫 + 下方同色距离条，条越长离城堡越远（和高矮题「看条比长短」一致）
+  let opts=xs.map((x,i)=>({t:'',v:i,label:'',
+    svg:`<svg viewBox="0 0 64 64">${icon('cat',32,20,15,cols[i])}<rect x="4" y="43" width="${Math.round(dist[i]/dmax*56)}" height="11" rx="5" fill="${cols[i]}"/></svg>`}));
   return {tag:'遠和近',title:`邊隻小貓離城堡${askNear?'最近':'最遠'}？`,speak:`邊隻小貓離城堡${askNear?'最近':'最遠'}？`,
-    en:{tag:'Near / Far',title:askNear?'Which cat is nearest the castle?':'Which cat is farthest from the castle?',speak:askNear?'Which cat is nearest?':'Which cat is farthest?',tip:'Look how far each cat is from the castle.'},
-    scene:svg(720,255,g),options:xs.map((_,i)=>iconOpt('cat',cols[i])),answer:ans,optsClass:'four',tip:'近就係距離短，遠就係距離長。'};};
+    en:{tag:'Near / Far',title:askNear?'Which cat is nearest the castle?':'Which cat is farthest from the castle?',speak:askNear?'Which cat is nearest?':'Which cat is farthest?',tip:'The longer bar means farther away.'},
+    scene:svg(520,236,g),options:opts,answer:ans,optsClass:'four',tip:'下面嘅色條越長，就係離城堡越遠；最近揀最短，最遠揀最長。'};};
 // 9. up / down
 GEN.updown=()=>{
   let targetZone=Math.random()<.5?0:1;
@@ -1094,16 +1096,16 @@ GEN.classify=()=>{let groups=[['apple','lemon','strawberry','fish'],['cat','rabb
   return {tag:'找不同類',title:'邊一個和其他不同類？',speak:'找一找，邊一個和其他唔同類？',
     en:{tag:'Odd one out',title:'Which one is different from the others?',speak:'Which one is different from the others?',tip:'Three belong together, one does not.'},
     scene:svg(560,180,g),options:items.map((k,i)=>iconOpt(k,cols[i])),answer:ans,tip:'三個係同一類，找出唔同嗰個。'};};
-// 21. long / short — 与高矮题同款：场景四条线 + 下方四个选项，颜色/方向一一对应，直接点选项
+// 21. long / short — 完全仿高矮题：四条横线上下分层、起点对齐，选项=同色同长横线（选项本身就能比长短），一一对应
 GEN.longshort=()=>{let askLong=Math.random()<.5,ls=shuffle([70,110,150,190]),ans=askLong?ls.indexOf(Math.max(...ls)):ls.indexOf(Math.min(...ls));
-  // 四条线从同一竖列出发、上下分层不重叠；每个选项用同色同长的小横线，孩子靠颜色就能对上号
+  // 四条线从同一竖列出发、上下分层；选项用同色同长横线，孩子看选项就能比出最长/最短（和高矮题看条比高低一致）
   let g='',cols=['#e5484d','#3a86d4','#3fa64a','#f2b32e'];
-  ls.forEach((len,i)=>{let x=40,y=42+i*44;
+  ls.forEach((len,i)=>{let x=44,y=40+i*46;
     g+=`<line x1="${x}" y1="${y}" x2="${x+len}" y2="${y}" stroke="${cols[i]}" stroke-width="18" stroke-linecap="round"/>`
       +`<circle cx="${x}" cy="${y}" r="11" fill="#1f2733"/>`;});
   return {tag:'比長短',title:`邊條線${askLong?'最長':'最短'}？`,speak:`邊條線${askLong?'最長':'最短'}？`,
-    en:{tag:'Long / Short',title:askLong?'Which line is the longest?':'Which line is the shortest?',speak:askLong?'Which line is the longest?':'Which line is the shortest?',tip:'All lines start at the same side.'},
-    scene:svg(280,214,g),options:ls.map((len,i)=>({t:'',v:len,svg:`<svg viewBox="0 0 64 64"><line x1="6" y1="32" x2="${6+len/3.2}" y2="32" stroke="${cols[i]}" stroke-width="14" stroke-linecap="round"/><circle cx="6" cy="32" r="7" fill="#1f2733"/></svg>`,label:''})),answer:ans,optsClass:'four',tip:'全部線都由同一邊開始，睇下邊條最長。'};};
+    en:{tag:'Long / Short',title:askLong?'Which line is the longest?':'Which line is the shortest?',speak:askLong?'Which line is the longest?':'Which line is the shortest?',tip:'The longest line is the answer.'},
+    scene:svg(260,214,g),options:ls.map((len,i)=>({t:'',v:len,label:'',svg:`<svg viewBox="0 0 64 64"><line x1="5" y1="32" x2="${5+len/3.6}" y2="32" stroke="${cols[i]}" stroke-width="14" stroke-linecap="round"/><circle cx="5" cy="32" r="7" fill="#1f2733"/></svg>`})),answer:ans,optsClass:'four',tip:'全部線都由同一個黑點開始；最長揀最長嗰條，最短揀最短嗰條。'};};
 // 22. addition — combine two groups (simple sums within 10)
 GEN.addition=()=>{let a=rand(1,5),b=rand(1,5),n=a+b,k=pick(ICONS),opts=numOpts(n,2,11,4);
   let g=gridIcons(a,k,C.red,3,40,70,46,46,15)+`<text x="250" y="130" text-anchor="middle" font-size="64" font-weight="800" fill="#f2b32e">+</text>`+gridIcons(b,k,C.blue,3,310,70,46,46,15);

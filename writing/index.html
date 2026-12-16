@@ -88,14 +88,24 @@ footer{text-align:center;color:#9aa4b2;font-size:12px;margin-top:22px;padding-to
 .qopt:active{transform:scale(.94)}
 .qopt.right{background:#e9f8ec;border-color:var(--green);color:var(--green)}
 .qopt.wrong{background:#fff1f1;border-color:#f3b6b6;color:#d76a6a}
-.qopt.guide-hint{border-color:#3fa64a!important;background:#eaffef!important;color:var(--green)!important;box-shadow:0 0 0 5px rgba(63,166,74,.35),0 8px 20px rgba(63,166,74,.35)!important;animation:guideBounce .8s ease-in-out infinite;position:relative;z-index:3}
-@keyframes guideBounce{0%,100%{transform:translateY(0) scale(1.03)}50%{transform:translateY(-9px) scale(1.08)}}
+/* 答错引导：不用箭头（与图形/选项重叠孩子看不懂），改为把正确答案放大+发光跳动 */
+.qopt.guide-hint{border-color:#3fa64a!important;background:#eaffef!important;color:var(--green)!important;box-shadow:0 0 0 6px rgba(63,166,74,.45),0 8px 22px rgba(63,166,74,.5)!important;animation:guidePulse .85s ease-in-out infinite;position:relative;z-index:3}
+@keyframes guidePulse{0%,100%{transform:scale(1.04)}50%{transform:scale(1.24)}}
 .qopt.wrongpick{opacity:.42;filter:grayscale(.6)}
 .qopt.nudge{animation:nudgeX .35s}
 @keyframes nudgeX{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-.guide-arrow{position:fixed;width:52px;height:52px;z-index:70;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.28));animation:guideArrow .7s ease-in-out infinite}
-.guide-arrow svg{width:100%;height:100%;display:block}
-@keyframes guideArrow{0%,100%{transform:translateY(0)}50%{transform:translateY(11px)}}
+/* 时间条 + 连击徽章 + 答对弹跳：让孩子有竞赛游戏的节奏感与奖励感 */
+.timebar{height:12px;max-width:420px;margin:8px auto 2px;border-radius:999px;background:#e8eef5;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.08)}
+.timefill{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#3fa64a,#8bc34a);transition:width .2s linear,background .3s}
+.timefill.warn{background:linear-gradient(90deg,#f2b32e,#f5822a)}
+.timefill.danger{background:linear-gradient(90deg,#e5484d,#ff7a7a);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{opacity:.55}}
+.combo{display:inline-block;margin-left:8px;padding:3px 12px;border-radius:999px;background:#fff3e2;color:#f39c2d;font-size:14px;font-weight:900;vertical-align:middle}
+.combo.hide{display:none}
+.combo.hot{animation:comboPop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes comboPop{0%{transform:scale(1)}50%{transform:scale(1.35)}100%{transform:scale(1)}}
+.qopt.winpop{animation:winpop .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes winpop{0%{transform:scale(1)}35%{transform:scale(1.32) rotate(-4deg);box-shadow:0 0 26px #f2b32e}65%{transform:scale(.94) rotate(3deg)}100%{transform:scale(1.1)}}
 #pad{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:1;margin:0 auto;background:#fff;border:2px dashed #dbe3ec;border-radius:var(--radius);touch-action:none}
 .trace-wrap{position:relative}
 .trace-tip{text-align:center;font-size:15px;color:var(--muted);margin:4px 0 10px;font-weight:700}
@@ -249,7 +259,7 @@ function sfx(kind){
   try{
     ac=ac||new (window.AudioContext||window.webkitAudioContext)();
     const t=ac.currentTime;
-    const seq=kind==='ok'?[[660,0,.09],[880,.1,.13]]:kind==='tap'?[[520,0,.06]]:[[392,0,.12],[330,.13,.16]];
+    const seq=kind==='ok'?[[660,0,.09],[880,.1,.13]]:kind==='tap'?[[520,0,.06]]:kind==='tick'?[[720,0,.05]]:[[392,0,.12],[330,.13,.16]];
     seq.forEach(function(p){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=p[0];g.gain.setValueAtTime(.0001,t+p[1]);g.gain.exponentialRampToValueAtTime(.16,t+p[1]+.012);g.gain.exponentialRampToValueAtTime(.0001,t+p[1]+p[2]);o.connect(g);g.connect(ac.destination);o.start(t+p[1]);o.stop(t+p[1]+p[2]+.02)});
   }catch(e){}
 }
@@ -340,9 +350,12 @@ function confirmNick(){
 
 /* ===== 页面 ===== */
 let screen='home',learnIdx=0,learnPhase='listen',quizAns=0,quizOpts=[],traceLock=false,quizGroup='small',fxSeq=0,quizGuided=false;
-function goHome(){stopVoice();clearFx();
+/* 竞赛感：连击 + 时间条 + 答题节奏 */
+let combo=0,quizCount=0,quizTimer=null,quizLeft=0,quizTotal=15;
+function stopQuizTimer(){if(quizTimer){clearInterval(quizTimer);quizTimer=null;}}
+function goHome(){stopVoice();clearFx();stopQuizTimer();
   location.href='../index.html'+(SHARECODE?('?sharecode='+encodeURIComponent(SHARECODE)):'');}
-function go(s){stopVoice();clearFx();screen=s;const app=document.getElementById('app');
+function go(s){stopVoice();clearFx();stopQuizTimer();screen=s;const app=document.getElementById('app');
   if(s==='home')app.innerHTML=homeHtml();
   else if(s==='learn'){learnPhase='listen';app.innerHTML=learnHtml();sayDigit(ORDER[learnIdx])}
   else if(s==='quiz'){app.innerHTML=quizHtml();newQuiz()}
@@ -408,9 +421,10 @@ function grpBtn(g,kind,label){
     +dotsGroupIcon(kind)+'<span class="grp-lab">'+label+'</span></button>';
 }
 function quizHtml(){
-  return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">聽聲音揀數字</span><span class="spacer"></span></div>'+
+  return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">聽聲音揀數字</span><span class="spacer"></span><span class="combo hide" id="combo">連擊 x0</span></div>'+
+  '<div class="timebar"><div class="timefill" id="quizTime"></div></div>'+
   '<div class="card"><div class="grp-row">'+grpBtn('small','few','少數字')+grpBtn('big','many','多數字')+'</div>'+
-  '<p class="hint" style="font-size:16px">聽一聽，圈出啱嘅數字</p><div style="text-align:center;margin:8px 0"><button class="small-btn" onclick="replayQuiz()">'+ico('ear','#3a86d4',20)+' 再聽一次</button></div><div class="quiz-opts" id="qopts"></div></div>';
+  '<p class="hint" style="font-size:16px">聽一聽，圈出啱嘅數字 · 第 <b id="qno">1</b> 題</p><div style="text-align:center;margin:8px 0"><button class="small-btn" onclick="replayQuiz()">'+ico('ear','#3a86d4',20)+' 再聽一次</button></div><div class="quiz-opts" id="qopts"></div></div>';
 }
 function setQuizGroup(g){quizGroup=g;go('quiz')}
 function newQuiz(){
@@ -426,27 +440,69 @@ function newQuiz(){
   for(let i=quizOpts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const tmp=quizOpts[i];quizOpts[i]=quizOpts[j];quizOpts[j]=tmp;}
   const box=document.getElementById('qopts');if(!box)return;
   box.innerHTML=quizOpts.map(function(n,i){return '<button class="qopt" id="qo'+i+'" onclick="pickQuiz('+i+')">'+digitSvg(n,44,'#3a86d4')+'</button>'}).join('');
+  const no=document.getElementById('qno');if(no)no.textContent=quizCount+1;
+  startQuizTimer();
   sayDigit(quizAns);
 }
+/* 时间条：每题限时，倒数到 0 不算死，进入引导让孩子照着放大项点对（与数学游戏一致） */
+function startQuizTimer(){
+  stopQuizTimer();quizTotal=15;quizLeft=quizTotal;
+  const bar=document.getElementById('quizTime');if(!bar)return;
+  bar.style.width='100%';bar.className='timefill';
+  let last=-1;
+  quizTimer=setInterval(function(){
+    if(boxLocked||quizGuided){stopQuizTimer();return;}
+    quizLeft-=.1;
+    const pct=Math.max(0,quizLeft/quizTotal*100);
+    bar.style.width=pct+'%';bar.className='timefill'+(pct<=25?' danger':pct<=55?' warn':'');
+    const sec=Math.ceil(quizLeft);
+    if(sec<=3&&sec>0&&sec!==last){last=sec;sfx('tick')}
+    if(quizLeft<=0){stopQuizTimer();quizTimeout()}
+  },100);
+}
+function quizTimeout(){
+  if(quizGuided||boxLocked)return;
+  combo=0;updateCombo();                       // 超时断连击
+  quizGuided=true;
+  const j=quizOpts.indexOf(quizAns),right=document.getElementById('qo'+j);
+  document.querySelectorAll('.qopt').forEach(function(b){b.classList.add('wrongpick')});
+  if(right){right.classList.remove('wrongpick');right.classList.add('guide-hint')}
+  encourage('時間到，再聽一次，你可以！');
+  pointArrow(right);                            // 放大高亮正确项（已不再用箭头 DOM）
+  setTimeout(function(){if(quizGuided)sayDigit(quizAns)},700);
+  setTimeout(function(){if(quizGuided)pointArrow(right)},1800);
+}
+function updateCombo(){
+  const el=document.getElementById('combo');if(!el)return;
+  if(combo>=2){el.classList.remove('hide');el.textContent='連擊 x'+combo;el.classList.remove('hot');void el.offsetWidth;el.classList.add('hot')}
+  else el.classList.add('hide');
+}
 function replayQuiz(){sayDigit(quizAns)}
-function clearGuide(){document.querySelectorAll('.guide-arrow').forEach(function(n){n.remove()})}
+function clearGuide(){document.querySelectorAll('.guide-arrow').forEach(function(n){n.remove()});document.querySelectorAll('.guide-hint').forEach(function(n){n.classList.remove('guide-hint')})}
 function nudge(el){if(!el||!el.classList)return;el.classList.remove('nudge');void el.offsetWidth;el.classList.add('nudge');setTimeout(function(){el.classList.remove('nudge')},380)}
-function pointArrow(el){clearGuide();if(!el||!el.getBoundingClientRect)return;
-  var r=el.getBoundingClientRect(),d=document.createElement('div');d.className='guide-arrow';
-  d.style.left=(r.left+r.width/2-26)+'px';d.style.top=(r.top-58)+'px';
-  d.innerHTML='<svg viewBox="0 0 52 52"><path d="M26 3L26 34" stroke="#2f9e4f" stroke-width="9" stroke-linecap="round"/><path d="M12 25L26 42 40 25" fill="none" stroke="#2f9e4f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  document.body.appendChild(d)}
+/* 不再画箭头（与图形线条重叠、孩子看不懂）：直接让正确项放大+发光跳动来提示 */
+function pointArrow(el){if(!el||!el.classList)return;el.classList.remove('guide-hint');void el.offsetWidth;el.classList.add('guide-hint')}
+function awardQuiz(btn){
+  stopQuizTimer();boxLocked=true;
+  combo++;quizCount++;updateCombo();
+  btn.classList.remove('guide-hint');btn.classList.add('right','winpop');   // 答对弹跳放大，和做错完全不同
+  const bonus=combo>=3?2:combo>=2?1:0;                                       // 连击越多，星星越多
+  celebrate(combo>=3?'超級棒！':combo>=2?'連擊好叻！':'好叻！');
+  stars(1+bonus);
+  if(combo>=2)say('','哇！連續答對'+combo+'題，你真係好叻！');
+  setTimeout(function(){boxLocked=false;newQuiz()},2400);
+}
 function pickQuiz(i){
   const n=quizOpts[i],btn=document.getElementById('qo'+i);
   if(quizGuided){                       // 引导重做：必须点对正确数字才过关，点错只轻晃
-    if(n===quizAns){quizGuided=false;clearGuide();boxLocked=true;btn.className='qopt right';sfx('ok');celebrate('好叻！');stars(1);setTimeout(function(){boxLocked=false;newQuiz()},2400)}
+    if(n===quizAns){quizGuided=false;clearGuide();awardQuiz(btn)}
     else nudge(btn);
     return;
   }
   if(boxLocked)return;
-  boxLocked=true;
-  if(n===quizAns){btn.classList.add('right');sfx('ok');celebrate('好叻！');stars(1);setTimeout(function(){boxLocked=false;newQuiz()},2400)}
-  else{                                 // 答错：进入引导，箭头指向+高亮正确答案，粤语报一次正确数字，孩子照着点
+  if(n===quizAns){awardQuiz(btn)}
+  else{                                 // 答错：放大高亮正确答案 + 粤语报一次正确数字，孩子照着点
+    combo=0;updateCombo();              // 答错断连击
     quizGuided=true;btn.classList.add('wrong');
     const j=quizOpts.indexOf(quizAns),right=document.getElementById('qo'+j);
     document.querySelectorAll('.qopt').forEach(function(b){if(b!==btn)b.classList.add('wrongpick')});
