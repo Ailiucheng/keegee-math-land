@@ -372,6 +372,7 @@ function go(s){stopVoice();clearFx();stopQuizTimer();screen=s;const app=document
   if(s==='home')app.innerHTML=homeHtml();
   else if(s==='learn'){learnPhase='listen';app.innerHTML=learnHtml();sayDigit(ORDER[learnIdx])}
   else if(s==='quiz'){app.innerHTML=quizHtml();newQuiz()}
+  else if(s==='hzlearn'){app.innerHTML=hzLearnHtml();hzSay(hzFind(hzWriteCh))}
   else if(s==='hzw'){app.innerHTML=hzWriteHtml();hzSay(hzFind(hzWriteCh));hzInitPad()}
   else if(s==='gift')app.innerHTML=giftHtml();
   renderStars();
@@ -571,7 +572,7 @@ function hzLearnHtml(){
   '<div class="row"><button class="big-btn" onclick="go(\'hzw\')">我聽到喇，開始寫</button></div>'+
   '<div class="hz-pick-row">'+picks+'</div><p class="hint">想寫邊個字，就揀邊個</p></div>';
 }
-function hzPick(ch){hzWriteCh=ch;go('hzlearn');hzSay(hzFind(ch))}
+function hzPick(ch){hzWriteCh=ch;go('hzlearn')}
 
 /* 田字格描紅：與數字完全同款——虛線筆畫 + 筆順箭頭 + 起筆綠點 */
 const HZPAD=340,HZSC=HZPAD/140,HZOX=(HZPAD-100*HZSC)/2,HZOY=0;
@@ -683,7 +684,7 @@ function hzFinish(){
     celebrate('寫啱啦！');say('','好叻！'+hzWriteCh+' 寫啱啦！');sfx('ok');
     const card=document.querySelector('.card');if(card)card.classList.add('shake');
     stars(2);
-    setTimeout(function(){go('hzlearn');hzSay(hzFind(hzWriteCh))},2400);
+    setTimeout(function(){go('hzlearn')},2400);
   }else{
     encourage('再試一次，跟住箭頭慢慢寫');say('','跟住箭頭一筆一筆慢慢寫，再試一次。');
     setTimeout(function(){if(hzPad)hzInitPad()},900);
