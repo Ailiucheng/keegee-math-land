@@ -86,6 +86,10 @@ footer{text-align:center;color:#9aa4b2;font-size:12px;margin-top:22px;padding-to
 .quiz-opts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .qopt{width:76px;height:76px;border-radius:50%;border:3px solid var(--border);background:#fff;font-size:38px;font-weight:900;color:var(--blue);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .qopt:active{transform:scale(.94)}
+.hz-pick-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.hz-pick{min-width:46px;min-height:46px;padding:4px 10px;border:2px solid var(--border);border-radius:12px;background:#fff;color:var(--ink);font-size:28px;font-weight:900;font-family:'Microsoft JhengHei','PingFang TC','Noto Sans TC',serif;cursor:pointer;transition:transform .1s,border-color .1s}
+.hz-pick:active{transform:scale(.93)}
+.hz-pick.on{border-color:var(--purple);background:#f3edff;color:var(--purple);box-shadow:0 3px 0 #d9c9ff}
 .hzopt{width:84px;height:84px;border-radius:18px;font-size:52px;line-height:1;font-family:'Microsoft JhengHei','PingFang TC','Noto Sans TC',serif}
 .hzgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;justify-items:center;margin-top:14px}
 .hzbig{font-size:150px;line-height:1.1;font-weight:900;color:var(--purple);text-align:center;font-family:'Microsoft JhengHei','PingFang TC','Noto Sans TC',serif}
@@ -362,13 +366,12 @@ let screen='home',learnIdx=0,learnPhase='listen',quizAns=0,quizOpts=[],traceLock
 /* 竞赛感：连击 + 时间条 + 答题节奏 */
 let combo=0,quizCount=0,quizTimer=null,quizLeft=0,quizTotal=15;
 function stopQuizTimer(){if(quizTimer){clearInterval(quizTimer);quizTimer=null;}}
-function goHome(){stopVoice();clearFx();stopQuizTimer();stopHzTimer();
+function goHome(){stopVoice();clearFx();stopQuizTimer();
   location.href='../index.html'+(SHARECODE?('?sharecode='+encodeURIComponent(SHARECODE)):'');}
-function go(s){stopVoice();clearFx();stopQuizTimer();stopHzTimer();screen=s;const app=document.getElementById('app');
+function go(s){stopVoice();clearFx();stopQuizTimer();screen=s;const app=document.getElementById('app');
   if(s==='home')app.innerHTML=homeHtml();
   else if(s==='learn'){learnPhase='listen';app.innerHTML=learnHtml();sayDigit(ORDER[learnIdx])}
   else if(s==='quiz'){app.innerHTML=quizHtml();newQuiz()}
-  else if(s==='hzquiz'){app.innerHTML=hzQuizHtml();newHzQuiz()}
   else if(s==='hzw'){app.innerHTML=hzWriteHtml();hzSay(hzFind(hzWriteCh));hzInitPad()}
   else if(s==='gift')app.innerHTML=giftHtml();
   renderStars();
@@ -379,7 +382,7 @@ function homeHtml(){
   return '<div class="home-title">數字樂園</div><div class="home-sub">先聽、再認、然後寫 · 0 到 20</div>'+who+'<div class="menu">'+
     b('c1','apple','認字寫字','先聽讀音，再寫一次',"go('learn')")+
     b('c2','ear','聽聲揀數字','聽讀音，揀號碼',"go('quiz')")+
-    b('c4','pen','學寫中文字','聽讀音，揀字再寫',"go('hzquiz')")+
+    b('c4','pen','學寫中文字','聽讀音，跟住寫',"go('hzlearn')")+
     b('c3','gift','我的禮物',''+state.boxes+' 份禮物等住你',"go('gift')")+
     '</div>';
 }
@@ -527,130 +530,81 @@ function pickQuiz(i){
 }
 let boxLocked=false;
 
-/* ===== 學寫中文字：4歲入門，先聽讀音揀字，再田字格描寫 =====
-   与数字题同款机制：时间条 + 连击 + 答对弹跳撒花 + 答错放大高亮(粤语报答案) + 必须点对。 */
+/* ===== 學寫中文字：像学阿拉伯数字一样——先听读音认字，再田字格描红 =====
+   4歲入門，筆畫少、循序漸進。描紅引擎與數字完全同款：虛線筆畫 + 筆順箭頭 + 起筆綠點，
+   寫對撒花獎勵，寫錯溫和重試。可自由選字，不怕悶。 */
 const HANZI=[
-  {ch:'一',say:'一。一，一個一。'},
-  {ch:'二',say:'二。二，兩個二。'},
-  {ch:'三',say:'三。三，三個三。'},
-  {ch:'十',say:'十。十，十個十。'},
-  {ch:'人',say:'人。人，人嘅人。'},
-  {ch:'大',say:'大。大，大細嘅大。'},
-  {ch:'小',say:'小。小，大細嘅小。'},
-  {ch:'口',say:'口。口，嘴巴嘅口。'},
-  {ch:'日',say:'日。日，日頭嘅日。'},
-  {ch:'月',say:'月。月，月亮嘅月。'},
-  {ch:'山',say:'山。山，高山嘅山。'},
-  {ch:'水',say:'水。水，食水嘅水。'},
-  {ch:'火',say:'火。火，火焰嘅火。'},
-  {ch:'木',say:'木。木，樹木嘅木。'},
-  {ch:'田',say:'田。田，田地嘅田。'},
-  {ch:'中',say:'中。中，中間嘅中。'},
-  {ch:'上',say:'上。上，上面嘅上。'},
-  {ch:'下',say:'下。下，下面嘅下。'},
-  {ch:'目',say:'目。目，眼睛嘅目。'},
-  {ch:'手',say:'手。手，雙手嘅手。'}
+  {ch:'一',say:'一。一個一。',d:['M 20 70 L 80 70'],st:[20,70]},
+  {ch:'二',say:'二。兩個二。',d:['M 30 52 L 70 52','M 18 88 L 82 88'],st:[30,52]},
+  {ch:'三',say:'三。三個三。',d:['M 30 46 L 70 46','M 32 70 L 68 70','M 18 94 L 82 94'],st:[30,46]},
+  {ch:'十',say:'十。十個十。',d:['M 18 70 L 82 70','M 50 38 L 50 102'],st:[18,70]},
+  {ch:'人',say:'人。人嘅人。',d:['M 52 38 L 24 100','M 50 46 L 78 100'],st:[52,38]},
+  {ch:'大',say:'大。大細嘅大。',d:['M 20 62 L 80 62','M 52 36 L 24 104','M 52 44 L 80 104'],st:[20,62]},
+  {ch:'小',say:'小。大細嘅小。',d:['M 50 38 L 50 98','M 34 56 L 30 74','M 66 56 L 70 74'],st:[50,38]},
+  {ch:'口',say:'口。嘴巴嘅口。',d:['M 30 42 L 30 98','M 30 42 L 70 42 L 70 98','M 30 98 L 70 98'],st:[30,42]},
+  {ch:'日',say:'日。日頭嘅日。',d:['M 32 38 L 32 102','M 32 38 L 68 38 L 68 102','M 32 70 L 68 70','M 32 102 L 68 102'],st:[32,38]},
+  {ch:'月',say:'月。月亮嘅月。',d:['M 42 38 L 30 102','M 42 38 L 68 38 L 68 98','M 34 62 L 68 62','M 32 82 L 68 82'],st:[42,38]},
+  {ch:'山',say:'山。高山嘅山。',d:['M 50 42 L 50 96','M 28 58 L 28 98 L 72 98','M 72 52 L 72 98'],st:[50,42]},
+  {ch:'水',say:'水。食水嘅水。',d:['M 50 38 L 50 98','M 36 56 L 50 62','M 40 72 L 26 96','M 52 62 L 76 98'],st:[50,38]},
+  {ch:'火',say:'火。火焰嘅火。',d:['M 38 44 L 34 54','M 62 44 L 66 54','M 50 52 L 26 100','M 50 56 L 76 100'],st:[38,44]},
+  {ch:'木',say:'木。樹木嘅木。',d:['M 18 64 L 82 64','M 50 38 L 50 104','M 48 66 L 24 100','M 52 66 L 78 100'],st:[18,64]},
+  {ch:'田',say:'田。田地嘅田。',d:['M 30 40 L 30 100','M 30 40 L 70 40 L 70 100','M 30 70 L 70 70','M 50 40 L 50 100','M 30 100 L 70 100'],st:[30,40]},
+  {ch:'中',say:'中。中間嘅中。',d:['M 34 48 L 34 84','M 34 48 L 66 48 L 66 84','M 34 84 L 66 84','M 50 34 L 50 106'],st:[34,48]},
+  {ch:'上',say:'上。上面嘅上。',d:['M 50 44 L 50 90','M 50 66 L 68 66','M 20 92 L 80 92'],st:[50,44]},
+  {ch:'下',say:'下。下面嘅下。',d:['M 20 52 L 80 52','M 50 52 L 50 100','M 50 70 L 64 78'],st:[20,52]},
+  {ch:'目',say:'目。眼睛嘅目。',d:['M 34 38 L 34 102','M 34 38 L 66 38 L 66 102','M 34 59 L 66 59','M 34 80 L 66 80','M 34 102 L 66 102'],st:[34,38]},
+  {ch:'手',say:'手。雙手嘅手。',d:['M 62 42 L 34 50','M 34 62 L 70 62','M 30 80 L 68 80','M 50 42 L 50 96'],st:[62,42]}
 ];
-let hzAns=0,hzOpts=[],hzGuided=false,hzBoxLocked=false,hzCombo=0,hzCount=0,hzTimer=null,hzLeft=0,hzTotal=18,hzWriteCh='一';
+let hzWriteCh='一';
 function hzFind(ch){return HANZI.filter(function(h){return h.ch===ch})[0]||HANZI[0]}
-function hzSay(h){say('',h.say)}   // 中文字没有真人录音，用系统粤语语音读字与词
-function hzQuizHtml(){
-  return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">聽讀音揀中文字</span><span class="spacer"></span><span class="combo hide" id="hzCombo">連擊 x0</span></div>'+
-  '<div class="timebar"><div class="timefill" id="hzTime"></div></div>'+
-  '<div class="card"><p class="hint" style="font-size:16px">聽一聽，圈出啱嘅字 · 第 <b id="hzNo">1</b> 題</p>'+
-  '<div style="text-align:center;margin:8px 0"><button class="small-btn" onclick="hzReplay()">'+ico('ear','#8b5cf6',20)+' 再聽一次</button></div>'+
-  '<div class="hzgrid" id="hzopts"></div></div>';
-}
-function newHzQuiz(){
-  hzGuided=false;hzBoxLocked=false;clearGuide();
-  const pool=HANZI.slice();
-  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=pool[i];pool[i]=pool[j];pool[j]=t;}
-  hzOpts=pool.slice(0,4);
-  hzAns=Math.floor(Math.random()*4);   // 目标字就是 hzOpts[hzAns]，保证在选项中
-  const box=document.getElementById('hzopts');if(!box)return;
-  box.innerHTML=hzOpts.map(function(h,i){return '<button class="qopt hzopt" id="hzo'+i+'" onclick="pickHz('+i+')">'+h.ch+'</button>'}).join('');
-  const no=document.getElementById('hzNo');if(no)no.textContent=hzCount+1;
-  startHzTimer();
-  hzSay(hzOpts[hzAns]);
-}
-function startHzTimer(){
-  stopHzTimer();hzTotal=18;hzLeft=hzTotal;
-  const bar=document.getElementById('hzTime');if(!bar)return;
-  bar.style.width='100%';bar.className='timefill';
-  let last=-1;
-  hzTimer=setInterval(function(){
-    if(hzBoxLocked||hzGuided){stopHzTimer();return;}
-    hzLeft-=.1;
-    const pct=Math.max(0,hzLeft/hzTotal*100);
-    bar.style.width=pct+'%';bar.className='timefill'+(pct<=25?' danger':pct<=55?' warn':'');
-    const sec=Math.ceil(hzLeft);
-    if(sec<=3&&sec>0&&sec!==last){last=sec;sfx('tick')}
-    if(hzLeft<=0){stopHzTimer();hzTimeout()}
-  },100);
-}
-function stopHzTimer(){if(hzTimer){clearInterval(hzTimer);hzTimer=null;}}
-function hzTimeout(){
-  if(hzGuided||hzBoxLocked)return;
-  hzCombo=0;hzUpdateCombo();
-  hzGuided=true;
-  const right=document.getElementById('hzo'+hzAns);
-  document.querySelectorAll('.hzopt').forEach(function(b){b.classList.add('wrongpick')});
-  if(right){right.classList.remove('wrongpick');right.classList.add('guide-hint')}
-  encourage('時間到，再聽一次，你可以！');
-  pointArrow(right);
-  setTimeout(function(){if(hzGuided)hzSay(hzOpts[hzAns])},700);
-  setTimeout(function(){if(hzGuided)pointArrow(right)},1800);
-}
-function hzUpdateCombo(){
-  const el=document.getElementById('hzCombo');if(!el)return;
-  if(hzCombo>=2){el.classList.remove('hide');el.textContent='連擊 x'+hzCombo;el.classList.remove('hot');void el.offsetWidth;el.classList.add('hot')}
-  else el.classList.add('hide');
-}
-function hzReplay(){hzSay(hzOpts[hzAns])}
-function awardHz(btn){
-  stopHzTimer();hzBoxLocked=true;
-  hzCombo++;hzCount++;hzUpdateCombo();
-  btn.classList.remove('guide-hint');btn.classList.add('right','winpop');
-  const bonus=hzCombo>=3?2:hzCombo>=2?1:0;
-  celebrate(hzCombo>=3?'超級棒！':hzCombo>=2?'連擊好叻！':'好叻！');
-  stars(1+bonus);
-  if(hzCombo>=2)say('','哇！連續答對'+hzCombo+'題，你真係好叻！');
-  const ch=hzOpts[hzAns].ch;
-  setTimeout(function(){hzWriteCh=ch;go('hzw')},2400);
-}
-function pickHz(i){
-  const btn=document.getElementById('hzo'+i);
-  if(hzGuided){
-    if(i===hzAns){hzGuided=false;clearGuide();awardHz(btn)}
-    else nudge(btn);
-    return;
-  }
-  if(hzBoxLocked)return;
-  if(i===hzAns){awardHz(btn)}
-  else{
-    hzCombo=0;hzUpdateCombo();
-    hzGuided=true;btn.classList.add('wrong');
-    const right=document.getElementById('hzo'+hzAns);
-    document.querySelectorAll('.hzopt').forEach(function(b){if(b!==btn)b.classList.add('wrongpick')});
-    if(right){right.classList.remove('wrongpick');right.classList.add('guide-hint')}
-    encourage('再聽一次，你可以！');
-    pointArrow(right);
-    setTimeout(function(){if(hzGuided)hzSay(hzOpts[hzAns])},1000);
-    setTimeout(function(){if(hzGuided)pointArrow(right)},2000);
-  }
-}
+function hzSay(h){say('',h.say)}
+function hzGlyphs(ch){return hzFind(ch).d.map(function(stroke){return {d:stroke,s:1,dx:0,dy:0}})}
 
-/* 田字格描寫：淡灰字做底，孩子用手指覆蓋；判定宽松，写了就过关 */
-const HZPAD=340;
-let hzPad=null,hzCtx=null,hzMask=null,hzSkel=[],hzSegs=[],hzDrawing=false,hzActive=null,hzTraceLock=false,hzDpr=1;
+/* 認字頁：大字 + 粵語讀音 + 例詞 + 自由選字條（想寫邊個就揀邊個） */
+function hzLearnHtml(){
+  const h=hzFind(hzWriteCh),idx=HANZI.indexOf(h);
+  const picks=HANZI.map(function(x){return '<button class="hz-pick'+(x.ch===hzWriteCh?' on':'')+'" onclick="hzPick(\''+x.ch+'\')" aria-label="'+x.ch+'">'+x.ch+'</button>'}).join('');
+  return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">學寫中文字</span><span class="spacer"></span><span style="font-size:13px;color:#6b7280;font-weight:800">'+(idx+1)+' / '+HANZI.length+'</span></div>'+
+  '<div class="card"><div style="text-align:center"><div class="rec-num" style="color:#8b5cf6;text-shadow:0 4px 0 #ede7fb;font-size:112px;font-family:\'Microsoft JhengHei\',\'PingFang TC\',\'Noto Sans TC\',serif">'+hzWriteCh+'</div>'+
+  '<button class="small-btn" style="margin-top:6px" onclick="hzSay(hzFind(hzWriteCh))">'+ico('ear','#8b5cf6',20)+' 再聽一次</button>'+
+  '<p class="hint" style="font-size:16px">'+h.say+'</p></div>'+
+  '<div class="row"><button class="big-btn" onclick="go(\'hzw\')">我聽到喇，開始寫</button></div>'+
+  '<div class="hz-pick-row">'+picks+'</div><p class="hint">想寫邊個字，就揀邊個</p></div>';
+}
+function hzPick(ch){hzWriteCh=ch;go('hzlearn');hzSay(hzFind(ch))}
+
+/* 田字格描紅：與數字完全同款——虛線筆畫 + 筆順箭頭 + 起筆綠點 */
+const HZPAD=340,HZSC=HZPAD/140,HZOX=(HZPAD-100*HZSC)/2,HZOY=0;
+let hzPad=null,hzCtx=null,hzMask=null,hzSkel=[],hzSegs=[],hzDrawing=false,hzActive=null,hzTraceLock=false,hzDpr=1,hzArrows={};
 function hzWriteHtml(){
-  const h=hzFind(hzWriteCh);
-  return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">寫中文字</span><span class="spacer"></span><button class="small-btn icon-btn" onclick="hzSay(hzFind(hzWriteCh))" aria-label="再聽一次">'+ico('ear','#8b5cf6',22)+'</button></div>'+
-  '<div class="card"><div style="text-align:center"><div class="rec-num" style="color:#8b5cf6;text-shadow:0 4px 0 #ede7fb;font-size:96px">'+hzWriteCh+'</div>'+
-  '<button class="small-btn" style="margin-top:4px" onclick="hzSay(hzFind(hzWriteCh))">'+ico('ear','#8b5cf6',20)+' 聽一次</button><p class="hint">'+h.say+'</p></div>'+
-  '<div class="hztian"><canvas id="hzpad"></canvas></div>'+
-  '<p class="trace-tip">用手指跟住灰色嘅字寫一次</p>'+
+  return '<div class="bar"><button class="back icon-btn" onclick="go(\'home\')" aria-label="返回">‹</button><span class="helmet">'+hzWriteCh+'</span><span class="spacer"></span><button class="small-btn icon-btn" onclick="hzSay(hzFind(hzWriteCh))" aria-label="再聽一次">'+ico('ear','#8b5cf6',22)+'</button></div>'+
+  '<div class="card"><div class="hztian"><canvas id="hzpad"></canvas></div>'+
+  '<p class="trace-tip">用手指跟住彩色箭頭，一筆一筆寫「'+hzWriteCh+'」</p>'+
   '<div class="row"><button class="big-btn ghost icon-btn" onclick="hzInitPad()" aria-label="重寫">'+ico('redo','#6b7280',28)+'</button><button class="big-btn green icon-btn" onclick="hzFinish()" aria-label="完成">'+ico('check','#fff',30)+'</button></div></div>';
+}
+/* 沿每條筆畫取筆順箭頭，任何坐標 API 異常都不阻斷書寫 */
+function hzArrowsOf(ch){
+  if(hzArrows[ch])return hzArrows[ch];
+  try{ensureMeasure()}catch(e){return []}
+  const out=[];
+  hzGlyphs(ch).forEach(function(g){
+    g.d.split(/\s+(?=M)/).forEach(function(sub){
+      try{
+        const d=sub.trim();if(!d)return;
+        measurePath.setAttribute('d',d);
+        let L=0;try{L=measurePath.getTotalLength()}catch(e){return}
+        if(L<12)return;
+        [0.22,0.5,0.78].forEach(function(t){
+          try{
+            const p=measurePath.getPointAtLength(L*t);
+            const q=measurePath.getPointAtLength(Math.min(L,L*t+2));
+            out.push({x:g.dx+g.s*p.x,y:g.dy+g.s*p.y,a:Math.atan2(q.y-p.y,q.x-p.x)});
+          }catch(e){}
+        });
+      }catch(e){}
+    });
+  });
+  hzArrows[ch]=out;return out;
 }
 function hzInitPad(){
   hzPad=document.getElementById('hzpad');if(!hzPad)return;
@@ -662,10 +616,11 @@ function hzInitPad(){
   hzPad.onpointermove=function(e){if(!hzDrawing||hzTraceLock)return;e.preventDefault();hzAddPt(e)};
   try{
     const mk=document.createElement('canvas');mk.width=HZPAD;mk.height=HZPAD;
-    const mx=mk.getContext('2d');
-    mx.fillStyle='#fff';mx.textAlign='center';mx.textBaseline='middle';
-    mx.font='bold '+Math.round(HZPAD*0.74)+'px "Microsoft JhengHei","PingFang TC","Noto Sans TC",serif';
-    mx.fillText(hzWriteCh,HZPAD/2,HZPAD/2+6);
+    const mx=mk.getContext('2d');mx.setTransform(HZSC,0,0,HZSC,HZOX,HZOY);
+    mx.strokeStyle='#fff';mx.lineCap='round';mx.lineJoin='round';mx.lineWidth=14;
+    hzGlyphs(hzWriteCh).forEach(function(g){
+      mx.save();mx.translate(g.dx,g.dy);mx.scale(g.s,g.s);mx.lineWidth=14/g.s;mx.stroke(new Path2D(g.d));mx.restore();
+    });
     hzMask=mx.getImageData(0,0,HZPAD,HZPAD).data;
     hzSkel=[];for(let y=0;y<HZPAD;y+=4)for(let x=0;x<HZPAD;x+=4)if(hzMask[(y*HZPAD+x)*4+3]>90)hzSkel.push([x,y]);
   }catch(e){hzMask=null;hzSkel=[]}
@@ -676,33 +631,50 @@ function hzAddPt(e){
   const r=hzPad.getBoundingClientRect();
   const x=(e.clientX-r.left)*HZPAD/r.width,y=(e.clientY-r.top)*HZPAD/r.height;
   if(x<0||y<0||x>HZPAD||y>HZPAD)return;
-  hzActive.push([x,y]);try{hzDrawPad()}catch(e){}
+  const ix=Math.min(HZPAD-1,Math.max(0,Math.round(x))),iy=Math.min(HZPAD-1,Math.max(0,Math.round(y)));
+  const on=hzMask ? hzMask[(iy*HZPAD+ix)*4+3]>60 : true;
+  hzActive.push([x,y,on]);try{hzDrawPad()}catch(e){}
 }
 function hzDrawPad(){
   if(!hzCtx)return;hzCtx.clearRect(0,0,HZPAD,HZPAD);
-  hzCtx.save();
-  hzCtx.fillStyle='#dfe4ec';hzCtx.textAlign='center';hzCtx.textBaseline='middle';
-  hzCtx.font='bold '+Math.round(HZPAD*0.74)+'px "Microsoft JhengHei","PingFang TC","Noto Sans TC",serif';
-  hzCtx.fillText(hzWriteCh,HZPAD/2,HZPAD/2+6);
+  // 虛線筆畫輪廓
+  hzCtx.save();hzCtx.setTransform(hzDpr*HZSC,0,0,hzDpr*HZSC,hzDpr*HZOX,hzDpr*HZOY);
+  hzCtx.strokeStyle='#dbe3ec';hzCtx.lineCap='round';hzCtx.lineJoin='round';hzCtx.setLineDash([5,7]);
+  hzGlyphs(hzWriteCh).forEach(function(g){
+    hzCtx.save();hzCtx.translate(g.dx,g.dy);hzCtx.scale(g.s,g.s);hzCtx.lineWidth=13/g.s;hzCtx.stroke(new Path2D(g.d));hzCtx.restore();
+  });
   hzCtx.restore();
+  // 筆順箭頭：沿筆畫方向，位於虛線之內
+  try{
+    hzArrowsOf(hzWriteCh).forEach(function(a){
+      const x=HZOX+a.x*HZSC,y=HZOY+a.y*HZSC,sz=10;
+      hzCtx.save();hzCtx.translate(x,y);hzCtx.rotate(a.a);
+      hzCtx.beginPath();hzCtx.moveTo(sz,0);hzCtx.lineTo(-sz*.72,-sz*.66);hzCtx.lineTo(-sz*.3,0);hzCtx.lineTo(-sz*.72,sz*.66);hzCtx.closePath();
+      hzCtx.fillStyle='#8b5cf6';hzCtx.fill();hzCtx.restore();
+    });
+  }catch(e){}
+  // 起筆綠點
+  const st=hzFind(hzWriteCh).st,sx=HZOX+st[0]*HZSC,sy=HZOY+st[1]*HZSC;
+  hzCtx.beginPath();hzCtx.arc(sx,sy,8,0,7);hzCtx.fillStyle='#3fa64a';hzCtx.fill();
+  // 孩子筆跡：坐標已按 HZPAD，hzCtx 已按 dpr 縮放，勿再乘 dpr
   hzSegs.forEach(function(seg){
     for(let i=1;i<seg.length;i++){
       hzCtx.beginPath();hzCtx.moveTo(seg[i-1][0],seg[i-1][1]);hzCtx.lineTo(seg[i][0],seg[i][1]);
-      hzCtx.strokeStyle='#8b5cf6';hzCtx.lineWidth=11;hzCtx.lineCap='round';hzCtx.stroke();
+      hzCtx.strokeStyle=seg[i][2]?'#8b5cf6':'#c9d2de';hzCtx.lineWidth=(seg[i][2]?10:8);hzCtx.lineCap='round';hzCtx.stroke();
     }
   });
 }
 function hzJudge(){
   const pts=[];hzSegs.forEach(function(s){s.forEach(function(p){pts.push(p)})});
   if(pts.length<10)return false;
-  if(!hzMask||hzSkel.length<10)return true;   // 取不到字形时宽松放行，避免写了不过关
+  if(!hzMask||hzSkel.length<10)return true;   // 取不到輪廓時寬鬆放行
   let hit=0;pts.forEach(function(p){const x=Math.min(HZPAD-1,Math.max(0,Math.round(p[0]))),y=Math.min(HZPAD-1,Math.max(0,Math.round(p[1])));if(hzMask[(y*HZPAD+x)*4+3]>60)hit++});
   const precision=hit/pts.length;
   let cov=0;hzSkel.forEach(function(s){
-    for(let i=0;i<pts.length;i++){const dx=pts[i][0]-s[0],dy=pts[i][1]-s[1];if(dx*dx+dy*dy<720){cov++;break}}
+    for(let i=0;i<pts.length;i++){const dx=pts[i][0]-s[0],dy=pts[i][1]-s[1];if(dx*dx+dy*dy<760){cov++;break}}
   });
   cov=cov/hzSkel.length;
-  return precision>=.22&&cov>=.28;   // 比数字更宽松，4歲覆蓋门槛低
+  return precision>=.25&&cov>=.30;   // 比數字略寬鬆，4歲覆蓋門檻低
 }
 function hzFinish(){
   if(hzTraceLock)return;
@@ -711,9 +683,9 @@ function hzFinish(){
     celebrate('寫啱啦！');say('','好叻！'+hzWriteCh+' 寫啱啦！');sfx('ok');
     const card=document.querySelector('.card');if(card)card.classList.add('shake');
     stars(2);
-    setTimeout(function(){go('hzquiz')},2400);
+    setTimeout(function(){go('hzlearn');hzSay(hzFind(hzWriteCh))},2400);
   }else{
-    encourage('再試一次，跟住灰色嘅字寫');say('','跟住灰色嘅字慢慢寫，再試一次。');
+    encourage('再試一次，跟住箭頭慢慢寫');say('','跟住箭頭一筆一筆慢慢寫，再試一次。');
     setTimeout(function(){if(hzPad)hzInitPad()},900);
   }
 }
