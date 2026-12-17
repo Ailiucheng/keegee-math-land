@@ -48,7 +48,7 @@ footer{text-align:center;color:#9aa4b2;font-size:12px;margin-top:22px;padding-to
 .mbtn .bub svg{width:42px;height:42px}
 .mbtn .tx b{display:block;font-size:20px;font-weight:900}
 .mbtn .tx span{display:block;color:var(--muted);font-size:13px;margin-top:2px}
-.mbtn.c1 .bub{background:#fff3e2}.mbtn.c2 .bub{background:#e8f3ff}.mbtn.c3 .bub{background:#fdeaf3}
+.mbtn.c1 .bub{background:#fff3e2}.mbtn.c2 .bub{background:#e8f3ff}.mbtn.c3 .bub{background:#fdeaf3}.mbtn.c4 .bub{background:#e3f6f4}
 .bar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .back{border:1px solid var(--border);background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;font-weight:800;color:var(--ink);cursor:pointer;min-height:42px}
 .helmet{font-size:20px;font-weight:900;color:var(--ink)}
@@ -86,6 +86,15 @@ footer{text-align:center;color:#9aa4b2;font-size:12px;margin-top:22px;padding-to
 .quiz-opts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .qopt{width:76px;height:76px;border-radius:50%;border:3px solid var(--border);background:#fff;font-size:38px;font-weight:900;color:var(--blue);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .qopt:active{transform:scale(.94)}
+.hzopt{width:84px;height:84px;border-radius:18px;font-size:52px;line-height:1;font-family:'Microsoft JhengHei','PingFang TC','Noto Sans TC',serif}
+.hzgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;justify-items:center;margin-top:14px}
+.hzbig{font-size:150px;line-height:1.1;font-weight:900;color:var(--purple);text-align:center;font-family:'Microsoft JhengHei','PingFang TC','Noto Sans TC',serif}
+.hzmean{text-align:center;font-size:16px;color:var(--muted);font-weight:800}
+.hztian{position:relative;width:min(88vw,320px);aspect-ratio:1;margin:6px auto 0;border:3px solid #e2b96b;border-radius:10px;background:#fffefa;overflow:hidden}
+.hztian:before,.hztian:after{content:'';position:absolute;background:repeating-linear-gradient(90deg,#e9c98a 0 7px,transparent 7px 14px)}
+.hztian:before{left:50%;top:0;bottom:0;width:2px;transform:translateX(-1px);background:repeating-linear-gradient(0deg,#e9c98a 0 7px,transparent 7px 14px)}
+.hztian:after{top:50%;left:0;right:0;height:2px;transform:translateY(-1px)}
+.hztian canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .qopt.right{background:#e9f8ec;border-color:var(--green);color:var(--green)}
 .qopt.wrong{background:#fff1f1;border-color:#f3b6b6;color:#d76a6a}
 /* 答错引导：不用箭头（与图形/选项重叠孩子看不懂），改为把正确答案放大+发光跳动 */
@@ -353,12 +362,14 @@ let screen='home',learnIdx=0,learnPhase='listen',quizAns=0,quizOpts=[],traceLock
 /* 竞赛感：连击 + 时间条 + 答题节奏 */
 let combo=0,quizCount=0,quizTimer=null,quizLeft=0,quizTotal=15;
 function stopQuizTimer(){if(quizTimer){clearInterval(quizTimer);quizTimer=null;}}
-function goHome(){stopVoice();clearFx();stopQuizTimer();
+function goHome(){stopVoice();clearFx();stopQuizTimer();stopHzTimer();
   location.href='../index.html'+(SHARECODE?('?sharecode='+encodeURIComponent(SHARECODE)):'');}
-function go(s){stopVoice();clearFx();stopQuizTimer();screen=s;const app=document.getElementById('app');
+function go(s){stopVoice();clearFx();stopQuizTimer();stopHzTimer();screen=s;const app=document.getElementById('app');
   if(s==='home')app.innerHTML=homeHtml();
   else if(s==='learn'){learnPhase='listen';app.innerHTML=learnHtml();sayDigit(ORDER[learnIdx])}
   else if(s==='quiz'){app.innerHTML=quizHtml();newQuiz()}
+  else if(s==='hzquiz'){app.innerHTML=hzQuizHtml();newHzQuiz()}
+  else if(s==='hzw'){app.innerHTML=hzWriteHtml();hzSay(hzFind(hzWriteCh));hzInitPad()}
   else if(s==='gift')app.innerHTML=giftHtml();
   renderStars();
 }
@@ -368,6 +379,7 @@ function homeHtml(){
   return '<div class="home-title">數字樂園</div><div class="home-sub">先聽、再認、然後寫 · 0 到 20</div>'+who+'<div class="menu">'+
     b('c1','apple','認字寫字','先聽讀音，再寫一次',"go('learn')")+
     b('c2','ear','聽聲揀數字','聽讀音，揀號碼',"go('quiz')")+
+    b('c4','pen','學寫中文字','聽讀音，揀字再寫',"go('hzquiz')")+
     b('c3','gift','我的禮物',''+state.boxes+' 份禮物等住你',"go('gift')")+
     '</div>';
 }
@@ -514,6 +526,198 @@ function pickQuiz(i){
   }
 }
 let boxLocked=false;
+
+/* ===== 學寫中文字：4歲入門，先聽讀音揀字，再田字格描寫 =====
+   与数字题同款机制：时间条 + 连击 + 答对弹跳撒花 + 答错放大高亮(粤语报答案) + 必须点对。 */
+const HANZI=[
+  {ch:'一',say:'一。一，一個一。'},
+  {ch:'二',say:'二。二，兩個二。'},
+  {ch:'三',say:'三。三，三個三。'},
+  {ch:'十',say:'十。十，十個十。'},
+  {ch:'人',say:'人。人，人嘅人。'},
+  {ch:'大',say:'大。大，大細嘅大。'},
+  {ch:'小',say:'小。小，大細嘅小。'},
+  {ch:'口',say:'口。口，嘴巴嘅口。'},
+  {ch:'日',say:'日。日，日頭嘅日。'},
+  {ch:'月',say:'月。月，月亮嘅月。'},
+  {ch:'山',say:'山。山，高山嘅山。'},
+  {ch:'水',say:'水。水，食水嘅水。'},
+  {ch:'火',say:'火。火，火焰嘅火。'},
+  {ch:'木',say:'木。木，樹木嘅木。'},
+  {ch:'田',say:'田。田，田地嘅田。'},
+  {ch:'中',say:'中。中，中間嘅中。'},
+  {ch:'上',say:'上。上，上面嘅上。'},
+  {ch:'下',say:'下。下，下面嘅下。'},
+  {ch:'目',say:'目。目，眼睛嘅目。'},
+  {ch:'手',say:'手。手，雙手嘅手。'}
+];
+let hzAns=0,hzOpts=[],hzGuided=false,hzBoxLocked=false,hzCombo=0,hzCount=0,hzTimer=null,hzLeft=0,hzTotal=18,hzWriteCh='一';
+function hzFind(ch){return HANZI.filter(function(h){return h.ch===ch})[0]||HANZI[0]}
+function hzSay(h){say('',h.say)}   // 中文字没有真人录音，用系统粤语语音读字与词
+function hzQuizHtml(){
+  return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">聽讀音揀中文字</span><span class="spacer"></span><span class="combo hide" id="hzCombo">連擊 x0</span></div>'+
+  '<div class="timebar"><div class="timefill" id="hzTime"></div></div>'+
+  '<div class="card"><p class="hint" style="font-size:16px">聽一聽，圈出啱嘅字 · 第 <b id="hzNo">1</b> 題</p>'+
+  '<div style="text-align:center;margin:8px 0"><button class="small-btn" onclick="hzReplay()">'+ico('ear','#8b5cf6',20)+' 再聽一次</button></div>'+
+  '<div class="hzgrid" id="hzopts"></div></div>';
+}
+function newHzQuiz(){
+  hzGuided=false;hzBoxLocked=false;clearGuide();
+  const pool=HANZI.slice();
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=pool[i];pool[i]=pool[j];pool[j]=t;}
+  hzOpts=pool.slice(0,4);
+  hzAns=Math.floor(Math.random()*4);   // 目标字就是 hzOpts[hzAns]，保证在选项中
+  const box=document.getElementById('hzopts');if(!box)return;
+  box.innerHTML=hzOpts.map(function(h,i){return '<button class="qopt hzopt" id="hzo'+i+'" onclick="pickHz('+i+')">'+h.ch+'</button>'}).join('');
+  const no=document.getElementById('hzNo');if(no)no.textContent=hzCount+1;
+  startHzTimer();
+  hzSay(hzOpts[hzAns]);
+}
+function startHzTimer(){
+  stopHzTimer();hzTotal=18;hzLeft=hzTotal;
+  const bar=document.getElementById('hzTime');if(!bar)return;
+  bar.style.width='100%';bar.className='timefill';
+  let last=-1;
+  hzTimer=setInterval(function(){
+    if(hzBoxLocked||hzGuided){stopHzTimer();return;}
+    hzLeft-=.1;
+    const pct=Math.max(0,hzLeft/hzTotal*100);
+    bar.style.width=pct+'%';bar.className='timefill'+(pct<=25?' danger':pct<=55?' warn':'');
+    const sec=Math.ceil(hzLeft);
+    if(sec<=3&&sec>0&&sec!==last){last=sec;sfx('tick')}
+    if(hzLeft<=0){stopHzTimer();hzTimeout()}
+  },100);
+}
+function stopHzTimer(){if(hzTimer){clearInterval(hzTimer);hzTimer=null;}}
+function hzTimeout(){
+  if(hzGuided||hzBoxLocked)return;
+  hzCombo=0;hzUpdateCombo();
+  hzGuided=true;
+  const right=document.getElementById('hzo'+hzAns);
+  document.querySelectorAll('.hzopt').forEach(function(b){b.classList.add('wrongpick')});
+  if(right){right.classList.remove('wrongpick');right.classList.add('guide-hint')}
+  encourage('時間到，再聽一次，你可以！');
+  pointArrow(right);
+  setTimeout(function(){if(hzGuided)hzSay(hzOpts[hzAns])},700);
+  setTimeout(function(){if(hzGuided)pointArrow(right)},1800);
+}
+function hzUpdateCombo(){
+  const el=document.getElementById('hzCombo');if(!el)return;
+  if(hzCombo>=2){el.classList.remove('hide');el.textContent='連擊 x'+hzCombo;el.classList.remove('hot');void el.offsetWidth;el.classList.add('hot')}
+  else el.classList.add('hide');
+}
+function hzReplay(){hzSay(hzOpts[hzAns])}
+function awardHz(btn){
+  stopHzTimer();hzBoxLocked=true;
+  hzCombo++;hzCount++;hzUpdateCombo();
+  btn.classList.remove('guide-hint');btn.classList.add('right','winpop');
+  const bonus=hzCombo>=3?2:hzCombo>=2?1:0;
+  celebrate(hzCombo>=3?'超級棒！':hzCombo>=2?'連擊好叻！':'好叻！');
+  stars(1+bonus);
+  if(hzCombo>=2)say('','哇！連續答對'+hzCombo+'題，你真係好叻！');
+  const ch=hzOpts[hzAns].ch;
+  setTimeout(function(){hzWriteCh=ch;go('hzw')},2400);
+}
+function pickHz(i){
+  const btn=document.getElementById('hzo'+i);
+  if(hzGuided){
+    if(i===hzAns){hzGuided=false;clearGuide();awardHz(btn)}
+    else nudge(btn);
+    return;
+  }
+  if(hzBoxLocked)return;
+  if(i===hzAns){awardHz(btn)}
+  else{
+    hzCombo=0;hzUpdateCombo();
+    hzGuided=true;btn.classList.add('wrong');
+    const right=document.getElementById('hzo'+hzAns);
+    document.querySelectorAll('.hzopt').forEach(function(b){if(b!==btn)b.classList.add('wrongpick')});
+    if(right){right.classList.remove('wrongpick');right.classList.add('guide-hint')}
+    encourage('再聽一次，你可以！');
+    pointArrow(right);
+    setTimeout(function(){if(hzGuided)hzSay(hzOpts[hzAns])},1000);
+    setTimeout(function(){if(hzGuided)pointArrow(right)},2000);
+  }
+}
+
+/* 田字格描寫：淡灰字做底，孩子用手指覆蓋；判定宽松，写了就过关 */
+const HZPAD=340;
+let hzPad=null,hzCtx=null,hzMask=null,hzSkel=[],hzSegs=[],hzDrawing=false,hzActive=null,hzTraceLock=false,hzDpr=1;
+function hzWriteHtml(){
+  const h=hzFind(hzWriteCh);
+  return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">寫中文字</span><span class="spacer"></span><button class="small-btn icon-btn" onclick="hzSay(hzFind(hzWriteCh))" aria-label="再聽一次">'+ico('ear','#8b5cf6',22)+'</button></div>'+
+  '<div class="card"><div style="text-align:center"><div class="rec-num" style="color:#8b5cf6;text-shadow:0 4px 0 #ede7fb;font-size:96px">'+hzWriteCh+'</div>'+
+  '<button class="small-btn" style="margin-top:4px" onclick="hzSay(hzFind(hzWriteCh))">'+ico('ear','#8b5cf6',20)+' 聽一次</button><p class="hint">'+h.say+'</p></div>'+
+  '<div class="hztian"><canvas id="hzpad"></canvas></div>'+
+  '<p class="trace-tip">用手指跟住灰色嘅字寫一次</p>'+
+  '<div class="row"><button class="big-btn ghost icon-btn" onclick="hzInitPad()" aria-label="重寫">'+ico('redo','#6b7280',28)+'</button><button class="big-btn green icon-btn" onclick="hzFinish()" aria-label="完成">'+ico('check','#fff',30)+'</button></div></div>';
+}
+function hzInitPad(){
+  hzPad=document.getElementById('hzpad');if(!hzPad)return;
+  hzDpr=window.devicePixelRatio||1;hzPad.width=HZPAD*hzDpr;hzPad.height=HZPAD*hzDpr;
+  hzCtx=hzPad.getContext('2d');
+  if(hzCtx)hzCtx.setTransform(hzDpr,0,0,hzDpr,0,0);
+  hzSegs=[];hzDrawing=false;hzActive=null;hzTraceLock=false;hzMask=null;hzSkel=[];
+  hzPad.onpointerdown=function(e){if(hzTraceLock)return;e.preventDefault();try{hzPad.setPointerCapture(e.pointerId)}catch(err){}hzDrawing=true;hzActive=[];hzSegs.push(hzActive);hzAddPt(e)};
+  hzPad.onpointermove=function(e){if(!hzDrawing||hzTraceLock)return;e.preventDefault();hzAddPt(e)};
+  try{
+    const mk=document.createElement('canvas');mk.width=HZPAD;mk.height=HZPAD;
+    const mx=mk.getContext('2d');
+    mx.fillStyle='#fff';mx.textAlign='center';mx.textBaseline='middle';
+    mx.font='bold '+Math.round(HZPAD*0.74)+'px "Microsoft JhengHei","PingFang TC","Noto Sans TC",serif';
+    mx.fillText(hzWriteCh,HZPAD/2,HZPAD/2+6);
+    hzMask=mx.getImageData(0,0,HZPAD,HZPAD).data;
+    hzSkel=[];for(let y=0;y<HZPAD;y+=4)for(let x=0;x<HZPAD;x+=4)if(hzMask[(y*HZPAD+x)*4+3]>90)hzSkel.push([x,y]);
+  }catch(e){hzMask=null;hzSkel=[]}
+  try{hzDrawPad()}catch(e){}
+}
+function hzAddPt(e){
+  if(!hzPad||!hzActive)return;
+  const r=hzPad.getBoundingClientRect();
+  const x=(e.clientX-r.left)*HZPAD/r.width,y=(e.clientY-r.top)*HZPAD/r.height;
+  if(x<0||y<0||x>HZPAD||y>HZPAD)return;
+  hzActive.push([x,y]);try{hzDrawPad()}catch(e){}
+}
+function hzDrawPad(){
+  if(!hzCtx)return;hzCtx.clearRect(0,0,HZPAD,HZPAD);
+  hzCtx.save();
+  hzCtx.fillStyle='#dfe4ec';hzCtx.textAlign='center';hzCtx.textBaseline='middle';
+  hzCtx.font='bold '+Math.round(HZPAD*0.74)+'px "Microsoft JhengHei","PingFang TC","Noto Sans TC",serif';
+  hzCtx.fillText(hzWriteCh,HZPAD/2,HZPAD/2+6);
+  hzCtx.restore();
+  hzSegs.forEach(function(seg){
+    for(let i=1;i<seg.length;i++){
+      hzCtx.beginPath();hzCtx.moveTo(seg[i-1][0],seg[i-1][1]);hzCtx.lineTo(seg[i][0],seg[i][1]);
+      hzCtx.strokeStyle='#8b5cf6';hzCtx.lineWidth=11;hzCtx.lineCap='round';hzCtx.stroke();
+    }
+  });
+}
+function hzJudge(){
+  const pts=[];hzSegs.forEach(function(s){s.forEach(function(p){pts.push(p)})});
+  if(pts.length<10)return false;
+  if(!hzMask||hzSkel.length<10)return true;   // 取不到字形时宽松放行，避免写了不过关
+  let hit=0;pts.forEach(function(p){const x=Math.min(HZPAD-1,Math.max(0,Math.round(p[0]))),y=Math.min(HZPAD-1,Math.max(0,Math.round(p[1])));if(hzMask[(y*HZPAD+x)*4+3]>60)hit++});
+  const precision=hit/pts.length;
+  let cov=0;hzSkel.forEach(function(s){
+    for(let i=0;i<pts.length;i++){const dx=pts[i][0]-s[0],dy=pts[i][1]-s[1];if(dx*dx+dy*dy<720){cov++;break}}
+  });
+  cov=cov/hzSkel.length;
+  return precision>=.22&&cov>=.28;   // 比数字更宽松，4歲覆蓋门槛低
+}
+function hzFinish(){
+  if(hzTraceLock)return;
+  if(hzJudge()){
+    hzTraceLock=true;
+    celebrate('寫啱啦！');say('','好叻！'+hzWriteCh+' 寫啱啦！');sfx('ok');
+    const card=document.querySelector('.card');if(card)card.classList.add('shake');
+    stars(2);
+    setTimeout(function(){go('hzquiz')},2400);
+  }else{
+    encourage('再試一次，跟住灰色嘅字寫');say('','跟住灰色嘅字慢慢寫，再試一次。');
+    setTimeout(function(){if(hzPad)hzInitPad()},900);
+  }
+}
+
 function giftHtml(){
   let inner;
   if(state.boxes>state.giftOpen){inner='<div class="gift-hero bounce">'+ico('gift','#e46ba8',140)+'</div><h2>你有 '+state.boxes+' 份禮物！</h2><p>努力認字寫字，禮物就越來越多。</p><div class="row"><button class="big-btn" onclick="openGift()">打開禮物</button></div>'}
