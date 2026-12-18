@@ -90,6 +90,10 @@ footer{text-align:center;color:#9aa4b2;font-size:12px;margin-top:22px;padding-to
 .hz-pick{min-width:46px;min-height:46px;padding:4px 10px;border:2px solid var(--border);border-radius:12px;background:#fff;color:var(--ink);font-size:28px;font-weight:900;font-family:'Microsoft JhengHei','PingFang TC','Noto Sans TC',serif;cursor:pointer;transition:transform .1s,border-color .1s}
 .hz-pick:active{transform:scale(.93)}
 .hz-pick.on{border-color:var(--purple);background:#f3edff;color:var(--purple);box-shadow:0 3px 0 #d9c9ff}
+.hz-stages{margin-top:14px;padding-top:10px;border-top:1px solid var(--border)}
+.hz-stage{margin-top:8px}
+.hz-stage-t{font-size:12px;font-weight:800;color:var(--purple);margin-bottom:4px;letter-spacing:.5px}
+.hz-stage .hz-pick-row{margin-top:0;padding-top:0;border-top:0;gap:6px}
 .hzopt{width:84px;height:84px;border-radius:18px;font-size:52px;line-height:1;font-family:'Microsoft JhengHei','PingFang TC','Noto Sans TC',serif}
 .hzgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;justify-items:center;margin-top:14px}
 .hzbig{font-size:150px;line-height:1.1;font-weight:900;color:var(--purple);text-align:center;font-family:'Microsoft JhengHei','PingFang TC','Noto Sans TC',serif}
@@ -531,30 +535,36 @@ function pickQuiz(i){
 }
 let boxLocked=false;
 
-/* ===== 學寫中文字：像学阿拉伯数字一样——先听读音认字，再田字格描红 =====
-   4歲入門，筆畫少、循序漸進。描紅引擎與數字完全同款：虛線筆畫 + 筆順箭頭 + 起筆綠點，
-   寫對撒花獎勵，寫錯溫和重試。可自由選字，不怕悶。 */
+/* ===== 學寫中文字：先聽粵語讀音認字，再田字格描紅（全部繁體）=====
+   教研依據：教育局《幼稚園教育課程指引》(2017)——K1 先練直線/線條與小肌肉，
+   寫字由直線筆畫起步，再轉彎、撇捺；字庫只取 K1 常見認字（一二十、口手耳目、
+   日月山水火木、人大小上下中）。描紅引擎與數字同款：虛線筆畫+筆順箭頭+起筆綠點，
+   寫對撒花獎勵，寫錯溫和重試。孩子手指描寫，不求執筆抄寫。 */
+const HZ_STAGES=['第一步 · 直線起步','第二步 · 轉彎方框','第三步 · 撇捺筆畫'];
 const HANZI=[
-  {ch:'一',say:'一。一個一。',d:['M 20 70 L 80 70'],st:[20,70]},
-  {ch:'二',say:'二。兩個二。',d:['M 30 52 L 70 52','M 18 88 L 82 88'],st:[30,52]},
-  {ch:'三',say:'三。三個三。',d:['M 30 46 L 70 46','M 32 70 L 68 70','M 18 94 L 82 94'],st:[30,46]},
-  {ch:'十',say:'十。十個十。',d:['M 18 70 L 82 70','M 50 38 L 50 102'],st:[18,70]},
-  {ch:'人',say:'人。人嘅人。',d:['M 52 38 L 24 100','M 50 46 L 78 100'],st:[52,38]},
-  {ch:'大',say:'大。大細嘅大。',d:['M 20 62 L 80 62','M 52 36 L 24 104','M 52 44 L 80 104'],st:[20,62]},
-  {ch:'小',say:'小。大細嘅小。',d:['M 50 38 L 50 98','M 34 56 L 30 74','M 66 56 L 70 74'],st:[50,38]},
-  {ch:'口',say:'口。嘴巴嘅口。',d:['M 30 42 L 30 98','M 30 42 L 70 42 L 70 98','M 30 98 L 70 98'],st:[30,42]},
-  {ch:'日',say:'日。日頭嘅日。',d:['M 32 38 L 32 102','M 32 38 L 68 38 L 68 102','M 32 70 L 68 70','M 32 102 L 68 102'],st:[32,38]},
-  {ch:'月',say:'月。月亮嘅月。',d:['M 42 38 L 30 102','M 42 38 L 68 38 L 68 98','M 34 62 L 68 62','M 32 82 L 68 82'],st:[42,38]},
-  {ch:'山',say:'山。高山嘅山。',d:['M 50 42 L 50 96','M 28 58 L 28 98 L 72 98','M 72 52 L 72 98'],st:[50,42]},
-  {ch:'水',say:'水。食水嘅水。',d:['M 50 38 L 50 98','M 36 56 L 50 62','M 40 72 L 26 96','M 52 62 L 76 98'],st:[50,38]},
-  {ch:'火',say:'火。火焰嘅火。',d:['M 38 44 L 34 54','M 62 44 L 66 54','M 50 52 L 26 100','M 50 56 L 76 100'],st:[38,44]},
-  {ch:'木',say:'木。樹木嘅木。',d:['M 18 64 L 82 64','M 50 38 L 50 104','M 48 66 L 24 100','M 52 66 L 78 100'],st:[18,64]},
-  {ch:'田',say:'田。田地嘅田。',d:['M 30 40 L 30 100','M 30 40 L 70 40 L 70 100','M 30 70 L 70 70','M 50 40 L 50 100','M 30 100 L 70 100'],st:[30,40]},
-  {ch:'中',say:'中。中間嘅中。',d:['M 34 48 L 34 84','M 34 48 L 66 48 L 66 84','M 34 84 L 66 84','M 50 34 L 50 106'],st:[34,48]},
-  {ch:'上',say:'上。上面嘅上。',d:['M 50 44 L 50 90','M 50 66 L 68 66','M 20 92 L 80 92'],st:[50,44]},
-  {ch:'下',say:'下。下面嘅下。',d:['M 20 52 L 80 52','M 50 52 L 50 100','M 50 70 L 64 78'],st:[20,52]},
-  {ch:'目',say:'目。眼睛嘅目。',d:['M 34 38 L 34 102','M 34 38 L 66 38 L 66 102','M 34 59 L 66 59','M 34 80 L 66 80','M 34 102 L 66 102'],st:[34,38]},
-  {ch:'手',say:'手。雙手嘅手。',d:['M 62 42 L 34 50','M 34 62 L 70 62','M 30 80 L 68 80','M 50 42 L 50 96'],st:[62,42]}
+  /* 第一步：直線筆畫，對應 K1 線條練習與寫字起步（一、十、上、下） */
+  {ch:'一',stage:0,say:'一。一個一。',d:['M 20 70 L 80 70'],st:[20,70]},
+  {ch:'二',stage:0,say:'二。兩個二。',d:['M 30 52 L 70 52','M 18 88 L 82 88'],st:[30,52]},
+  {ch:'十',stage:0,say:'十。十個十。',d:['M 18 70 L 82 70','M 50 38 L 50 102'],st:[18,70]},
+  {ch:'三',stage:0,say:'三。三個三。',d:['M 30 46 L 70 46','M 32 70 L 68 70','M 18 94 L 82 94'],st:[30,46]},
+  {ch:'上',stage:0,say:'上。上面嘅上。',d:['M 50 44 L 50 90','M 50 66 L 68 66','M 20 92 L 80 92'],st:[50,44]},
+  {ch:'下',stage:0,say:'下。下面嘅下。',d:['M 20 52 L 80 52','M 50 52 L 50 100','M 50 70 L 64 78'],st:[20,52]},
+  /* 第二步：轉彎與方框（口、田、日），線條控制再進一級 */
+  {ch:'口',stage:1,say:'口。嘴巴嘅口。',d:['M 30 42 L 30 98','M 30 42 L 70 42 L 70 98','M 30 98 L 70 98'],st:[30,42]},
+  {ch:'日',stage:1,say:'日。日頭嘅日。',d:['M 32 38 L 32 102','M 32 38 L 68 38 L 68 102','M 32 70 L 68 70','M 32 102 L 68 102'],st:[32,38]},
+  {ch:'田',stage:1,say:'田。田地嘅田。',d:['M 30 40 L 30 100','M 30 40 L 70 40 L 70 100','M 30 70 L 70 70','M 50 40 L 50 100','M 30 100 L 70 100'],st:[30,40]},
+  {ch:'目',stage:1,say:'目。眼睛嘅目。',d:['M 34 38 L 34 102','M 34 38 L 66 38 L 66 102','M 34 59 L 66 59','M 34 80 L 66 80','M 34 102 L 66 102'],st:[34,38]},
+  {ch:'月',stage:1,say:'月。月亮嘅月。',d:['M 42 38 L 30 102','M 42 38 L 68 38 L 68 98','M 34 62 L 68 62','M 32 82 L 68 82'],st:[42,38]},
+  {ch:'山',stage:1,say:'山。高山嘅山。',d:['M 50 42 L 50 96','M 28 58 L 28 98 L 72 98','M 72 52 L 72 98'],st:[50,42]},
+  {ch:'中',stage:1,say:'中。中間嘅中。',d:['M 34 48 L 34 84','M 34 48 L 66 48 L 66 84','M 34 84 L 66 84','M 50 34 L 50 106'],st:[34,48]},
+  /* 第三步：撇捺筆畫，最後才學（水按標準四筆：豎鉤、橫撇、撇、捺） */
+  {ch:'人',stage:2,say:'人。人嘅人。',d:['M 52 38 L 24 100','M 50 46 L 78 100'],st:[52,38]},
+  {ch:'大',stage:2,say:'大。大細嘅大。',d:['M 20 62 L 80 62','M 52 36 L 24 104','M 52 44 L 80 104'],st:[20,62]},
+  {ch:'小',stage:2,say:'小。大細嘅小。',d:['M 50 38 L 50 98','M 34 56 L 30 74','M 66 56 L 70 74'],st:[50,38]},
+  {ch:'木',stage:2,say:'木。樹木嘅木。',d:['M 18 64 L 82 64','M 50 38 L 50 104','M 48 66 L 24 100','M 52 66 L 78 100'],st:[18,64]},
+  {ch:'火',stage:2,say:'火。火焰嘅火。',d:['M 38 44 L 34 54','M 62 44 L 66 54','M 50 52 L 26 100','M 50 56 L 76 100'],st:[38,44]},
+  {ch:'水',stage:2,say:'水。食水嘅水。',d:['M 50 34 L 50 100 L 42 93','M 30 56 L 44 56 L 31 72','M 43 68 L 24 100','M 54 66 L 79 100'],st:[50,34]},
+  {ch:'手',stage:2,say:'手。雙手嘅手。',d:['M 62 42 L 34 50','M 34 62 L 70 62','M 30 80 L 68 80','M 50 42 L 50 96'],st:[62,42]}
 ];
 let hzWriteCh='一';
 function hzFind(ch){return HANZI.filter(function(h){return h.ch===ch})[0]||HANZI[0]}
@@ -563,14 +573,19 @@ function hzGlyphs(ch){return hzFind(ch).d.map(function(stroke){return {d:stroke,
 
 /* 認字頁：大字 + 粵語讀音 + 例詞 + 自由選字條（想寫邊個就揀邊個） */
 function hzLearnHtml(){
-  const h=hzFind(hzWriteCh),idx=HANZI.indexOf(h);
-  const picks=HANZI.map(function(x){return '<button class="hz-pick'+(x.ch===hzWriteCh?' on':'')+'" onclick="hzPick(\''+x.ch+'\')" aria-label="'+x.ch+'">'+x.ch+'</button>'}).join('');
-  return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">學寫中文字</span><span class="spacer"></span><span style="font-size:13px;color:#6b7280;font-weight:800">'+(idx+1)+' / '+HANZI.length+'</span></div>'+
+  const h=hzFind(hzWriteCh);
+  const picks=HZ_STAGES.map(function(sn,si){
+    const row=HANZI.filter(function(x){return x.stage===si}).map(function(x){
+      return '<button class="hz-pick'+(x.ch===hzWriteCh?' on':'')+'" onclick="hzPick(\''+x.ch+'\')" aria-label="'+x.ch+'">'+x.ch+'</button>';
+    }).join('');
+    return '<div class="hz-stage"><div class="hz-stage-t"'+(si===h.stage?' style="color:#8b5cf6"':'')+'>'+sn+'</div><div class="hz-pick-row">'+row+'</div></div>';
+  }).join('');
+  return '<div class="bar"><button class="back" onclick="go(\'home\')">返回</button><span class="helmet">學寫中文字</span><span class="spacer"></span><span style="font-size:12px;color:#6b7280;font-weight:800">'+HZ_STAGES[h.stage]+'</span></div>'+
   '<div class="card"><div style="text-align:center"><div class="rec-num" style="color:#8b5cf6;text-shadow:0 4px 0 #ede7fb;font-size:112px;font-family:\'Microsoft JhengHei\',\'PingFang TC\',\'Noto Sans TC\',serif">'+hzWriteCh+'</div>'+
   '<button class="small-btn" style="margin-top:6px" onclick="hzSay(hzFind(hzWriteCh))">'+ico('ear','#8b5cf6',20)+' 再聽一次</button>'+
   '<p class="hint" style="font-size:16px">'+h.say+'</p></div>'+
   '<div class="row"><button class="big-btn" onclick="go(\'hzw\')">我聽到喇，開始寫</button></div>'+
-  '<div class="hz-pick-row">'+picks+'</div><p class="hint">想寫邊個字，就揀邊個</p></div>';
+  '<div class="hz-stages">'+picks+'</div><p class="hint">繁體字 · 由第一步開始，一步一步學寫字</p></div>';
 }
 function hzPick(ch){hzWriteCh=ch;go('hzlearn')}
 
